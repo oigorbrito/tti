@@ -5,6 +5,10 @@ import { requireFabrikaPrincipal } from '@/lib/fabrika-session';
 import { huntingApiError, principalActor } from '@/lib/hunting-v2/api';
 import { evaluateStoredContactPolicy } from '@/lib/hunting-v2/contact-service';
 import { enforceHuntingRateLimit } from '@/lib/hunting-v2/rate-limit';
+import {
+  createOrResolveCrmContact,
+  recordCrmContactCreatedActivity,
+} from '@/lib/crm-contact-intake';
 
 export const runtime = 'nodejs';
 
@@ -40,30 +44,70 @@ export async function POST(
     });
     if (!contact) throw new Error('İletişim kaydı bulunamadı.');
 
-    const approval = await prisma.huntedOutreachApproval.create({
-      data: {
+    const result = await prisma.$transaction(async (tx) => {
+      const approval = await tx.huntedOutreachApproval.create({
+        data: {
+          companyAccountId: principal.account.id,
+          listingId,
+          contactId: contact.id,
+          purpose: body.purpose,
+          channel: body.channel,
+          approvedByType: actor.type,
+          approvedById: actor.id,
+        },
+      });
+      const decision = await evaluateStoredContactPolicy({
         companyAccountId: principal.account.id,
         listingId,
         contactId: contact.id,
-        purpose: body.purpose,
         channel: body.channel,
-        approvedByType: actor.type,
-        approvedById: actor.id,
-      },
-    });
-    const decision = await evaluateStoredContactPolicy({
-      companyAccountId: principal.account.id,
-      listingId,
-      contactId: contact.id,
-      channel: body.channel,
-      purpose: body.purpose,
-      evaluatedBy: actor.key,
+        purpose: body.purpose,
+        evaluatedBy: actor.key,
+        tx,
+      });
+
+      let crmContactId: string | null = null;
+      if (decision.allowed && decision.phone) {
+        const listingRecord = await tx.huntedListing.findFirst({
+          where: {
+            id: listingId,
+            companyAccountId: principal.account.id,
+          },
+          select: { title: true, ownerName: true },
+        });
+        if (!listingRecord) {
+          throw new Error('İlan bulunamadı.');
+        }
+        const crmContact = await createOrResolveCrmContact(
+          {
+            companyAccountId: principal.account.id,
+            name: listingRecord.ownerName || listingRecord.title,
+            phone: decision.phone,
+            source: 'HUNTING',
+          },
+          tx
+        );
+        crmContactId = crmContact.contact.id;
+        if (crmContact.created) {
+          await recordCrmContactCreatedActivity(
+            {
+              companyAccountId: principal.account.id,
+              contactId: crmContact.contact.id,
+              description: listingRecord.title,
+            },
+            tx
+          );
+        }
+      }
+
+      return { approval, decision, crmContactId };
     });
     return NextResponse.json({
-      approvalId: approval.id,
-      allowed: decision.allowed,
-      reasonCodes: decision.reasonCodes,
-      maskedPhone: decision.maskedPhone,
+      approvalId: result.approval.id,
+      allowed: result.decision.allowed,
+      reasonCodes: result.decision.reasonCodes,
+      maskedPhone: result.decision.maskedPhone,
+      crmContactId: result.crmContactId,
     });
   } catch (error) {
     return huntingApiError(error);
