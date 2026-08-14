@@ -7,9 +7,14 @@ const mocks = vi.hoisted(() => ({
   contactFindFirst: vi.fn(),
   propertyFindFirst: vi.fn(),
   matchFindFirst: vi.fn(),
+  conversationFindFirst: vi.fn(),
+  appointmentFindFirst: vi.fn(),
+  appointmentCreate: vi.fn(),
+  viewingWorkflowFindUnique: vi.fn(),
   taskFindUnique: vi.fn(),
   taskCreate: vi.fn(),
   activityCreate: vi.fn(),
+  createViewingWorkflow: vi.fn(),
 }));
 
 vi.mock('@/lib/fabrika-session', () => ({
@@ -35,6 +40,10 @@ vi.mock('@/lib/company-members', () => ({
 
 vi.mock('@/lib/crm-intelligence', () => ({ calculateCrmScore: vi.fn() }));
 
+vi.mock('@/lib/viewing-workflow/service', () => ({
+  createViewingWorkflow: mocks.createViewingWorkflow,
+}));
+
 vi.mock('@/lib/prisma', () => ({
   default: {
     crmContact: {
@@ -49,6 +58,16 @@ vi.mock('@/lib/prisma', () => ({
     crmMatch: {
       findFirst: mocks.matchFindFirst,
       findMany: vi.fn().mockResolvedValue([]),
+    },
+    customerConversation: {
+      findFirst: mocks.conversationFindFirst,
+    },
+    appointmentRequest: {
+      findFirst: mocks.appointmentFindFirst,
+      create: mocks.appointmentCreate,
+    },
+    viewingWorkflow: {
+      findUnique: mocks.viewingWorkflowFindUnique,
     },
     crmTask: {
       findUnique: mocks.taskFindUnique,
@@ -111,7 +130,12 @@ describe('workspace create-match-task', () => {
       id: 'match-a',
       score: 87,
       reasons: ['Bölge tercihi eşleşiyor', 'Bütçe aralığında'],
-      contact: { id: 'contact-a', name: 'Aylin Kaya', phone: '+905551112233' },
+      contact: {
+        id: 'contact-a',
+        name: 'Aylin Kaya',
+        phone: '+905551112233',
+        sourceConversationId: 'conversation-a',
+      },
       property: {
         id: 'property-a',
         title: 'Deniz manzaralı daire',
@@ -120,9 +144,17 @@ describe('workspace create-match-task', () => {
         price: 6500000,
       },
     });
+    mocks.conversationFindFirst.mockResolvedValue({ id: 'conversation-a' });
+    mocks.appointmentFindFirst.mockResolvedValue(null);
+    mocks.appointmentCreate.mockResolvedValue({ id: 'appointment-a' });
+    mocks.viewingWorkflowFindUnique.mockResolvedValue(null);
     mocks.taskFindUnique.mockResolvedValue(null);
     mocks.taskCreate.mockResolvedValue({ id: 'task-a' });
     mocks.activityCreate.mockResolvedValue({ id: 'activity-a' });
+    mocks.createViewingWorkflow.mockResolvedValue({
+      workflow: { id: 'workflow-a' },
+      duplicate: false,
+    });
   });
 
   it('creates a task from match context and preserves contact/property links', async () => {
@@ -205,5 +237,125 @@ describe('workspace create-match-task', () => {
     );
 
     expect(mocks.taskCreate).toHaveBeenCalledTimes(1);
+  });
+
+  it('creates a viewing handoff from match context and preserves appointment/workflow inputs', async () => {
+    const response = await POST(
+      new Request('https://app.test/api/fabrika/workspace', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          action: 'create-match-viewing',
+          matchId: 'match-a',
+          scheduledAt: '2026-08-15T10:00:00.000Z',
+          assignedMemberId: 'member-a',
+          note: 'Öğleden sonra uygun.',
+        }),
+      })
+    );
+
+    expect(response.status).toBe(200);
+    expect(mocks.matchFindFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: 'match-a', companyAccountId: 'company-a' },
+      })
+    );
+    expect(mocks.appointmentCreate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          companyAccountId: 'company-a',
+          conversationId: 'conversation-a',
+          contactId: 'contact-a',
+          propertyId: 'property-a',
+          assignedMemberId: 'member-a',
+          customerName: 'Aylin Kaya',
+          customerPhone: '+905551112233',
+          timezone: 'Europe/Istanbul',
+          status: 'PENDING',
+          patronNote: 'Öğleden sonra uygun.',
+        }),
+      })
+    );
+    expect(mocks.createViewingWorkflow).toHaveBeenCalledWith(
+      expect.objectContaining({
+        companyAccountId: 'company-a',
+        conversationId: 'conversation-a',
+        contactId: 'contact-a',
+        propertyId: 'property-a',
+        appointmentRequestId: 'appointment-a',
+        provider: 'WORKSPACE',
+        assignedMemberId: 'member-a',
+        customerMessage: 'Öğleden sonra uygun.',
+      })
+    );
+  });
+
+  it('rejects cross-account or missing conversation matches', async () => {
+    mocks.matchFindFirst.mockResolvedValue({
+      id: 'match-a',
+      score: 87,
+      reasons: [],
+      contact: {
+        id: 'contact-a',
+        name: 'Aylin Kaya',
+        phone: '+905551112233',
+        sourceConversationId: null,
+      },
+      property: {
+        id: 'property-a',
+        title: 'Deniz manzaralı daire',
+        location: 'Alanya / Oba',
+        roomCount: '3+1',
+        price: 6500000,
+      },
+    });
+
+    const response = await POST(
+      new Request('https://app.test/api/fabrika/workspace', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          action: 'create-match-viewing',
+          matchId: 'match-a',
+          scheduledAt: '2026-08-15T10:00:00.000Z',
+        }),
+      })
+    );
+
+    expect(response.status).toBe(409);
+    expect(mocks.createViewingWorkflow).not.toHaveBeenCalled();
+  });
+
+  it('is idempotent on retry via viewing workflow key', async () => {
+    mocks.viewingWorkflowFindUnique
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({ id: 'workflow-a' });
+
+    await POST(
+      new Request('https://app.test/api/fabrika/workspace', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          action: 'create-match-viewing',
+          matchId: 'match-a',
+          scheduledAt: '2026-08-15T10:00:00.000Z',
+        }),
+      })
+    );
+
+    await POST(
+      new Request('https://app.test/api/fabrika/workspace', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          action: 'create-match-viewing',
+          matchId: 'match-a',
+          scheduledAt: '2026-08-15T10:00:00.000Z',
+        }),
+      })
+    );
+
+    expect(mocks.appointmentCreate).toHaveBeenCalledTimes(1);
+    expect(mocks.createViewingWorkflow).toHaveBeenCalledTimes(1);
   });
 });

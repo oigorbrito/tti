@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { NextResponse } from 'next/server';
 import {
   ConsentStatus,
@@ -32,6 +33,7 @@ import {
   createOrResolveCrmContact,
   recordCrmContactCreatedActivity,
 } from '@/lib/crm-contact-intake';
+import { createViewingWorkflow } from '@/lib/viewing-workflow/service';
 
 const optionalText = z.string().trim().max(500).optional().nullable();
 const optionalId = z.string().trim().min(1).optional().nullable();
@@ -235,6 +237,13 @@ const actionSchema = z.discriminatedUnion('action', [
     assignedMemberId: optionalId,
   }),
   z.object({
+    action: z.literal('create-match-viewing'),
+    matchId: z.string().trim().min(1),
+    scheduledAt: z.string().datetime(),
+    assignedMemberId: optionalId,
+    note: z.string().trim().max(2000).optional().nullable(),
+  }),
+  z.object({
     action: z.literal('sync-modules'),
   }),
   z.object({
@@ -323,7 +332,7 @@ function scoreMatch(
 }
 
 async function ensureOwnedResource(
-  model: 'contact' | 'property' | 'deal' | 'member',
+  model: 'contact' | 'property' | 'deal' | 'member' | 'conversation',
   id: string | null | undefined,
   companyAccountId: string
 ) {
@@ -334,14 +343,37 @@ async function ensureOwnedResource(
       ? await prisma.crmContact.findFirst({ where: { id, companyAccountId }, select: { id: true } })
       : model === 'property'
         ? await prisma.crmProperty.findFirst({ where: { id, companyAccountId }, select: { id: true } })
-        : model === 'deal'
-          ? await prisma.crmDeal.findFirst({ where: { id, companyAccountId }, select: { id: true } })
-          : await prisma.companyMember.findFirst({ where: { id, companyAccountId }, select: { id: true } });
+      : model === 'deal'
+        ? await prisma.crmDeal.findFirst({ where: { id, companyAccountId }, select: { id: true } })
+        : model === 'member'
+          ? await prisma.companyMember.findFirst({ where: { id, companyAccountId }, select: { id: true } })
+          : await prisma.customerConversation.findFirst({ where: { id, companyAccountId }, select: { id: true } });
 
   if (!resource) {
     throw new WorkspaceActionError('Seçilen kayıt bulunamadı.', 404);
   }
   return resource.id;
+}
+
+function matchViewingShortCode(
+  matchId: string,
+  scheduledAt: Date,
+  assignedMemberSeed: string
+) {
+  return `R${createHash('sha256')
+    .update(`${matchId}:${scheduledAt.toISOString()}:${assignedMemberSeed}`)
+    .digest('hex')
+    .slice(0, 4)
+    .toUpperCase()}`;
+}
+
+function formatViewingTime(value: Date) {
+  return new Intl.DateTimeFormat('tr-TR', {
+    timeZone: 'Europe/Istanbul',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).format(value);
 }
 
 async function recomputeMatches(companyAccountId: string) {
@@ -1555,6 +1587,116 @@ export async function POST(request: Request) {
             title: 'Eşleşme takibi görevi oluşturuldu',
             description: `${match.contact.name} · ${match.property.title}`,
           },
+        });
+      }
+    }
+
+    if (input.action === 'create-match-viewing') {
+      const match = await prisma.crmMatch.findFirst({
+        where: { id: input.matchId, companyAccountId: account.id },
+        select: {
+          id: true,
+          contact: {
+            select: {
+              id: true,
+              name: true,
+              phone: true,
+              sourceConversationId: true,
+            },
+          },
+          property: {
+            select: {
+              id: true,
+              title: true,
+              location: true,
+              roomCount: true,
+              price: true,
+            },
+          },
+        },
+      });
+      if (!match) {
+        throw new WorkspaceActionError('Eşleşme bulunamadı.', 404);
+      }
+
+      const scheduledAt = new Date(input.scheduledAt);
+      if (Number.isNaN(scheduledAt.getTime()) || scheduledAt.getTime() <= Date.now()) {
+        throw new WorkspaceActionError('Ziyaret zamanı ileri bir tarih olmalıdır.');
+      }
+
+      const assignedMemberId = await ensureOwnedResource(
+        'member',
+        input.assignedMemberId,
+        account.id
+      );
+      const conversationId = await ensureOwnedResource(
+        'conversation',
+        match.contact.sourceConversationId,
+        account.id
+      );
+      if (!conversationId) {
+        throw new WorkspaceActionError(
+          'Bu eşleşme için kaynak sohbet bulunamadı.',
+          409
+        );
+      }
+
+      const workflowIdempotencyKey = `match-viewing:${match.id}:${scheduledAt.toISOString()}:${assignedMemberId || 'auto'}`;
+      const appointmentShortCode = matchViewingShortCode(
+        match.id,
+        scheduledAt,
+        assignedMemberId || 'auto'
+      );
+      const existingWorkflow = await prisma.viewingWorkflow.findUnique({
+        where: {
+          companyAccountId_idempotencyKey: {
+            companyAccountId: account.id,
+            idempotencyKey: workflowIdempotencyKey,
+          },
+        },
+        select: { id: true },
+      });
+      if (!existingWorkflow) {
+        const existingAppointment = await prisma.appointmentRequest.findFirst({
+          where: {
+            companyAccountId: account.id,
+            shortCode: appointmentShortCode,
+          },
+          select: { id: true },
+        });
+        const appointment =
+          existingAppointment ||
+          (await prisma.appointmentRequest.create({
+            data: {
+              companyAccountId: account.id,
+              conversationId,
+              contactId: match.contact.id,
+              propertyId: match.property.id,
+              assignedMemberId,
+              customerName: match.contact.name,
+              customerPhone: match.contact.phone,
+              proposedDate: scheduledAt,
+              proposedTime: formatViewingTime(scheduledAt),
+              timezone: 'Europe/Istanbul',
+              status: 'PENDING',
+              shortCode: appointmentShortCode,
+              patronNote: input.note?.trim() || null,
+            },
+          }));
+
+        await createViewingWorkflow({
+          companyAccountId: account.id,
+          conversationId,
+          contactId: match.contact.id,
+          propertyId: match.property.id,
+          appointmentRequestId: appointment.id,
+          provider: 'WORKSPACE',
+          providerMessageId: workflowIdempotencyKey,
+          customerMessage:
+            input.note?.trim() ||
+            `CrmMatch üzerinden ziyaret planlandı: ${match.contact.name} · ${match.property.title}.`,
+          assignedMemberId,
+          now: new Date(),
         });
       }
     }

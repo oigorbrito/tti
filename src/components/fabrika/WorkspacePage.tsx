@@ -283,6 +283,7 @@ type DialogKind =
   | 'property-edit'
   | 'deal'
   | 'task'
+  | 'match-viewing'
   | 'member'
   | 'member-edit'
   | null;
@@ -544,6 +545,7 @@ export default function WorkspacePage({
   const [selectedPropertyId, setSelectedPropertyId] = useState<string | null>(
     null
   );
+  const [selectedMatchId, setSelectedMatchId] = useState<string | null>(null);
   const [selectedMemberId, setSelectedMemberId] = useState<string | null>(null);
   const [mediaProperty, setMediaProperty] = useState<Property | null>(null);
   const initialPropertyAppliedRef = useRef(false);
@@ -642,6 +644,7 @@ export default function WorkspacePage({
       if (!options.preserveSelection) {
         setSelectedMemberId(null);
         setSelectedPropertyId(null);
+        setSelectedMatchId(null);
       }
       if (!options.silentSuccess) {
         toast.success(data.message || successMessage);
@@ -765,6 +768,8 @@ export default function WorkspacePage({
     workspace?.properties.find(
       (property) => property.id === selectedPropertyId
     ) || null;
+  const selectedMatch =
+    workspace?.matches.find((match) => match.id === selectedMatchId) || null;
 
   if (loading) {
     return (
@@ -856,6 +861,10 @@ export default function WorkspacePage({
               'Eşleşme takibi oluşturuldu.'
             )
           }
+          onCreateMatchViewing={(matchId) => {
+            setSelectedMatchId(matchId);
+            setDialog('match-viewing');
+          }}
           onCreateTask={() => setDialog('task')}
           onEditContact={() => setDialog('contact-edit')}
           onFilterChange={setCrmFilter}
@@ -899,9 +908,13 @@ export default function WorkspacePage({
           deals={workspace.deals}
           selectedContact={selectedContact}
           selectedProperty={null}
+          selectedMatch={selectedMatch}
           selectedMember={null}
           saving={saving}
-          onClose={() => setDialog(null)}
+          onClose={() => {
+            setDialog(null);
+            setSelectedMatchId(null);
+          }}
           onSubmit={postAction}
         />
       </div>
@@ -2128,10 +2141,11 @@ export default function WorkspacePage({
         contacts={workspace.contacts}
         properties={workspace.properties}
         deals={workspace.deals}
-        selectedContact={selectedContact}
-        selectedProperty={selectedProperty}
-        selectedMember={selectedMember}
-        saving={saving}
+          selectedContact={selectedContact}
+          selectedProperty={selectedProperty}
+          selectedMatch={selectedMatch}
+          selectedMember={selectedMember}
+          saving={saving}
         onClose={() => {
           setDialog(null);
           setSelectedMemberId(null);
@@ -2262,6 +2276,7 @@ export function CrmExactWorkspace({
   onCreateContact,
   onCreateDeal,
   onCreateMatchTask,
+  onCreateMatchViewing,
   onCreateTask,
   onEditContact,
   onScoreContact,
@@ -2287,6 +2302,7 @@ export function CrmExactWorkspace({
   onCreateContact: () => void;
   onCreateDeal: () => void;
   onCreateMatchTask: (matchId: string) => Promise<boolean>;
+  onCreateMatchViewing: (matchId: string) => void;
   onCreateTask: () => void;
   onEditContact: () => void;
   onScoreContact: () => Promise<boolean>;
@@ -2780,6 +2796,15 @@ export function CrmExactWorkspace({
                               >
                                 Takip oluştur
                               </Button>
+                              <Button
+                                className="mt-2 w-full border-sky-500/30 bg-sky-500/10 text-xs text-sky-100 hover:bg-sky-500/20"
+                                disabled={saving}
+                                onClick={() => onCreateMatchViewing(match.id)}
+                                type="button"
+                                variant="outline"
+                              >
+                                Ziyaret planla
+                              </Button>
                             </article>
                           ))}
                         </div>
@@ -3136,6 +3161,7 @@ function WorkspaceDialog({
   deals,
   selectedContact,
   selectedProperty,
+  selectedMatch = null,
   selectedMember,
   saving,
   onClose,
@@ -3148,6 +3174,7 @@ function WorkspaceDialog({
   deals: Deal[];
   selectedContact: Contact | null;
   selectedProperty: Property | null;
+  selectedMatch?: Match | null;
   selectedMember: Member | null;
   saving: boolean;
   onClose: () => void;
@@ -3419,6 +3446,21 @@ function WorkspaceDialog({
         'Görev oluşturuldu.'
       );
     }
+    if (dialog === 'match-viewing' && selectedMatch) {
+      const scheduledAt = values.scheduledAt
+        ? new Date(String(values.scheduledAt)).toISOString()
+        : null;
+      await onSubmit(
+        {
+          action: 'create-match-viewing',
+          matchId: selectedMatch.id,
+          scheduledAt,
+          assignedMemberId: values.assignedMemberId || null,
+          note: text(values.note),
+        },
+        'Ziyaret planlandı.'
+      );
+    }
     if (dialog === 'member' || (dialog === 'member-edit' && selectedMember)) {
       const operational = buildMemberOperationalPayload(values);
       await onSubmit(
@@ -3453,6 +3495,7 @@ function WorkspaceDialog({
     'property-edit': 'Portföyü düzenle',
     deal: 'Yeni satış fırsatı',
     task: 'Yeni görev veya randevu',
+    'match-viewing': 'Ziyaret planla',
     member: 'Yeni ekip üyesi',
     'member-edit': 'Çalışan profilini düzenle',
   }[dialog || 'contact'];
@@ -3474,6 +3517,10 @@ function WorkspaceDialog({
           <DialogDescription>
             {dialog === 'property' || dialog === 'property-edit'
               ? 'Kaydedilen değişiklikler bağlı müşteri web sitesinde API üzerinden otomatik görünür.'
+              : dialog === 'match-viewing'
+                ? selectedMatch
+                  ? `${selectedMatch.contact.name} · ${selectedMatch.property.title} için mevcut match üzerinden ziyaret planlayın.`
+                  : 'Mevcut match üzerinden ziyaret planlayın.'
               : dialog === 'member' || dialog === 'member-edit'
                 ? 'Rol, çalışma düzeni ve WhatsApp görev izinleri yalnızca patron tarafından yönetilir.'
                 : 'Bilgileri daha sonra müşteri veya portföy profilinden geliştirebilirsiniz.'}
@@ -3482,7 +3529,7 @@ function WorkspaceDialog({
         <form
           className="grid gap-4 sm:grid-cols-2"
           id="workspace-form"
-          key={`${dialog}-${selectedContact?.id || selectedProperty?.id || selectedMember?.id || 'new'}`}
+          key={`${dialog}-${selectedContact?.id || selectedProperty?.id || selectedMatch?.id || selectedMember?.id || 'new'}`}
           onSubmit={submit}
         >
           {dialog === 'contact' && (
@@ -4093,6 +4140,62 @@ function WorkspaceDialog({
               <label className={`${labelClass} sm:col-span-2`}>
                 Açıklama
                 <textarea className={`${fieldClass} min-h-24 py-3`} name="description" />
+              </label>
+            </>
+          )}
+
+          {dialog === 'match-viewing' && selectedMatch && (
+            <>
+              <div className="rounded-xl border border-sky-500/20 bg-sky-500/5 p-4 sm:col-span-2">
+                <p className="text-[10px] font-semibold uppercase tracking-[0.24em] text-sky-300">
+                  Match özeti
+                </p>
+                <div className="mt-3 grid gap-3 text-sm text-slate-200 sm:grid-cols-2">
+                  <div>
+                    <span className="block text-[11px] text-slate-500">Müşteri</span>
+                    <strong>{selectedMatch.contact.name}</strong>
+                  </div>
+                  <div>
+                    <span className="block text-[11px] text-slate-500">Portföy</span>
+                    <strong>{selectedMatch.property.title}</strong>
+                  </div>
+                  <div>
+                    <span className="block text-[11px] text-slate-500">Skor</span>
+                    <strong>%{selectedMatch.score}</strong>
+                  </div>
+                  <div>
+                    <span className="block text-[11px] text-slate-500">Telefon</span>
+                    <strong>{selectedMatch.contact.phone || 'Belirtilmedi'}</strong>
+                  </div>
+                </div>
+              </div>
+              <label className={`${labelClass} sm:col-span-2`}>
+                Ziyaret zamanı
+                <Input
+                  className={fieldClass}
+                  name="scheduledAt"
+                  required
+                  type="datetime-local"
+                />
+              </label>
+              <label className={labelClass}>
+                Sorumlu danışman
+                <SelectField defaultValue="" name="assignedMemberId">
+                  <option value="">Otomatik ata</option>
+                  {members.map((member) => (
+                    <option key={member.id} value={member.id}>
+                      {member.name}
+                    </option>
+                  ))}
+                </SelectField>
+              </label>
+              <label className={`${labelClass} sm:col-span-2`}>
+                Not
+                <textarea
+                  className={`${fieldClass} min-h-24 py-3`}
+                  name="note"
+                  placeholder="İsteğe bağlı iç not"
+                />
               </label>
             </>
           )}
