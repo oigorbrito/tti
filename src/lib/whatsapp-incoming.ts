@@ -30,6 +30,7 @@ import {
   quotedOutboxIdentityContext,
   shouldRunCustomerAutoReply,
 } from '@/lib/whatsapp-routing-policy';
+import { createOrResolveCrmContact } from '@/lib/crm-contact-intake';
 
 export type IncomingWhatsAppMessage = {
   companyAccountId: string;
@@ -217,6 +218,7 @@ export async function processIncomingWhatsAppMessage(
   let resumed = false;
   let inboundMessageId: string;
   let receivedAt: Date;
+  let createdContact: Awaited<ReturnType<typeof createOrResolveCrmContact>>['contact'] | null = null;
   const storedInbound = await prisma.conversationMessage.findFirst({
     where: {
       providerMessageId: input.providerMessageId,
@@ -359,41 +361,16 @@ export async function processIncomingWhatsAppMessage(
             providerMessageId: input.providerMessageId,
           },
         });
-        const existingContact = await tx.crmContact.findFirst({
-          where: {
-            companyAccountId: input.companyAccountId,
-            OR: [{ phoneNormalized: normalizedPhone }, { phone }],
-          },
-          orderBy: { updatedAt: 'desc' },
-        });
-        if (existingContact) {
-          await tx.crmContact.update({
-            where: { id: existingContact.id },
-            data: {
-              name: input.contactName || lockedConversation.customerName,
-              phone,
-              phoneNormalized: normalizedPhone,
-              source: 'WHATSAPP',
-              stage: 'CONTACTED',
-              ...(existingContact.sourceConversationId
-                ? {}
-                : { sourceConversationId: lockedConversation.id }),
-            },
-          });
-        } else {
-          await tx.crmContact.create({
-            data: {
-              companyAccountId: input.companyAccountId,
-              sourceConversationId: lockedConversation.id,
-              name: input.contactName || lockedConversation.customerName,
-              phone,
-              phoneNormalized: normalizedPhone,
-              source: 'WHATSAPP',
-              stage: 'CONTACTED',
-              type: 'BUYER',
-            },
-          });
-        }
+        const contact = await createOrResolveCrmContact({
+          companyAccountId: input.companyAccountId,
+          name: input.contactName || lockedConversation.customerName,
+          phone: normalizedPhone,
+          sourceConversationId: lockedConversation.id,
+          source: 'WHATSAPP',
+          stage: 'CONTACTED',
+          type: 'BUYER',
+        }, tx);
+        createdContact = contact.contact;
         return { inbound, conversation: lockedConversation };
       });
       conversation = created.conversation;
@@ -494,17 +471,17 @@ export async function processIncomingWhatsAppMessage(
             proposedTime: appointmentSignal.proposedTime,
           },
         });
-    const contact = await prisma.crmContact.findFirst({
-      where: {
-        companyAccountId: input.companyAccountId,
-        OR: [
-          { sourceConversationId: conversation.id },
-          { phoneNormalized: normalizedPhone },
-          { phone },
-        ],
-      },
-      select: { id: true },
-    });
+    const contact = createdContact || (await prisma.crmContact.findFirst({
+        where: {
+          companyAccountId: input.companyAccountId,
+          OR: [
+            { sourceConversationId: conversation.id },
+            { phoneNormalized: normalizedPhone },
+            { phone },
+          ],
+        },
+        select: { id: true },
+      }));
     if (contact) {
       const propertyResolution = await resolveViewingPropertyForMessage({
         companyAccountId: input.companyAccountId,

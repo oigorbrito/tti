@@ -4,6 +4,7 @@ const mocks = vi.hoisted(() => ({
   contactFindUnique: vi.fn(),
   contactFindFirst: vi.fn(),
   contactCreate: vi.fn(),
+  contactUpdate: vi.fn(),
   activityCreate: vi.fn(),
 }));
 
@@ -13,6 +14,7 @@ vi.mock('@/lib/prisma', () => ({
       findUnique: mocks.contactFindUnique,
       findFirst: mocks.contactFindFirst,
       create: mocks.contactCreate,
+      update: mocks.contactUpdate,
     },
     crmActivity: {
       create: mocks.activityCreate,
@@ -83,6 +85,16 @@ describe('createOrResolveCrmContact', () => {
       email: null,
       source: 'WHATSAPP',
     });
+    mocks.contactUpdate.mockResolvedValue({
+      id: 'contact-b',
+      companyAccountId: 'company-a',
+      assignedMemberId: null,
+      sourceConversationId: 'conv-a',
+      phone: '+905001112233',
+      phoneNormalized: '905001112233',
+      email: 'lead@example.com',
+      source: 'WHATSAPP',
+    });
 
     const result = await createOrResolveCrmContact({
       companyAccountId: 'company-a',
@@ -96,6 +108,7 @@ describe('createOrResolveCrmContact', () => {
     expect(result.resolvedBy).toBe('sourceConversationId');
     expect(mocks.contactFindFirst).not.toHaveBeenCalled();
     expect(mocks.contactCreate).not.toHaveBeenCalled();
+    expect(mocks.contactUpdate).toHaveBeenCalled();
   });
 
   it('reuses an existing contact by phoneNormalized', async () => {
