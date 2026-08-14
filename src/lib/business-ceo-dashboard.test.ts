@@ -9,16 +9,14 @@ describe('Business CEO AI dashboard catalog', () => {
   it('keeps the requested workflow and secondary modules in a stable order', () => {
     expect(BUSINESS_CEO_MODULES.workflow.map((module) => module.key)).toEqual([
       'portfolio-specialist',
-      'studio',
-      'advertising-design',
-      'marketing-specialist',
+      'crm',
+      'calendar',
+      'documents',
     ]);
     expect(BUSINESS_CEO_MODULES.secondary.map((module) => module.key)).toEqual([
-      'developer',
-      'partner-finder',
-      'authorized-pool',
+      'hunting',
+      'whatsapp',
       'deed-tracking',
-      'company-ceo',
     ]);
   });
 
@@ -31,11 +29,15 @@ describe('Business CEO AI dashboard catalog', () => {
     expect(new Set(hrefs).size).toBe(hrefs.length);
   });
 
-  it('routes the shared pool and deed workflow to their dedicated workspaces', () => {
+  it('keeps hunting, WhatsApp and deed tracking routed to their workspaces', () => {
     expect(
-      BUSINESS_CEO_MODULES.secondary.find((module) => module.key === 'authorized-pool')
+      BUSINESS_CEO_MODULES.secondary.find((module) => module.key === 'hunting')
         ?.href
-    ).toBe('/fabrika/yetkili-havuz');
+    ).toBe('/fabrika/avci');
+    expect(
+      BUSINESS_CEO_MODULES.secondary.find((module) => module.key === 'whatsapp')
+        ?.href
+    ).toBe('/fabrika/whatsapp');
     expect(
       BUSINESS_CEO_MODULES.secondary.find((module) => module.key === 'deed-tracking')
         ?.href

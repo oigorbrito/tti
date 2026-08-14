@@ -5,20 +5,19 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import {
-  Aperture,
   Bot,
-  BriefcaseBusiness,
+  CalendarDays,
   ChevronDown,
   CircleUserRound,
-  Code2,
+  ContactRound,
+  Crosshair,
   FileCheck2,
+  FileText,
   Grid2X2,
   HousePlus,
   LogOut,
-  Megaphone,
   Menu,
   MessageCircleMore,
-  Network,
   Search,
   Settings,
   ShieldCheck,
@@ -49,11 +48,16 @@ import type { FabrikaClientSession } from './FabrikaSessionContext';
 
 const moduleIcons = {
   'portfolio-specialist': HousePlus,
-  studio: Aperture,
-  'advertising-design': BriefcaseBusiness,
-  'marketing-specialist': Megaphone,
-  developer: Code2,
-  'partner-finder': Network,
+  crm: ContactRound,
+  calendar: CalendarDays,
+  documents: FileText,
+  hunting: Crosshair,
+  whatsapp: MessageCircleMore,
+  studio: FileText,
+  'advertising-design': FileText,
+  'marketing-specialist': FileText,
+  developer: FileText,
+  'partner-finder': FileText,
   'authorized-pool': ShieldCheck,
   'deed-tracking': FileCheck2,
   'company-ceo': UsersRound,
@@ -61,20 +65,20 @@ const moduleIcons = {
 
 const pageNames: Record<string, string> = {
   '/fabrika': 'Ana ekran',
-  '/fabrika/crm': 'AI Şirket CEO',
+  '/fabrika/crm': 'CRM',
   '/fabrika/portfoyler': 'Portföylerimiz',
   '/fabrika/satis': 'Satış fırsatları',
   '/fabrika/takvim': 'Randevular ve görevler',
   '/fabrika/sirket': 'Şirket ve ekip',
   '/fabrika/asistan': 'AI Satış Uzmanı',
-  '/fabrika/avci': 'AI Portföy Uzmanı',
-  '/fabrika/pazarlamaci': 'AI Pazarlama Uzmanı',
-  '/fabrika/studyo': 'AI Stüdyo',
-  '/fabrika/belgeler': 'AI Tapu Takip',
-  '/fabrika/yazilimci': 'AI Yazılımcı',
-  '/fabrika/partnerler': 'AI Partner Bulucu',
-  '/fabrika/yetkili-havuz': 'AI Yetkili Portföy Havuzu',
-  '/fabrika/tapu-takip': 'AI Tapu Takip',
+  '/fabrika/avci': 'Avcı',
+  '/fabrika/pazarlamaci': 'Pazarlama',
+  '/fabrika/studyo': 'Stüdyo',
+  '/fabrika/belgeler': 'Belgeler',
+  '/fabrika/yazilimci': 'Site ayarları',
+  '/fabrika/partnerler': 'Partnerler',
+  '/fabrika/yetkili-havuz': 'Yetkili Portföy Havuzu',
+  '/fabrika/tapu-takip': 'Tapu Takip',
   '/fabrika/ayarlar': 'Ayarlar',
   '/fabrika/whatsapp': 'WhatsApp bağlantısı',
 };
@@ -165,7 +169,7 @@ function ModuleNavigation({ onNavigate }: { onNavigate?: () => void }) {
   );
 
   return (
-    <nav className="grid gap-2" aria-label="Business CEO AI modülleri">
+    <nav className="grid gap-2" aria-label="Fabrika navigasyonu">
       {modules.map((module) => {
         const Icon = moduleIcons[module.key];
         const modulePathname = module.href.split('?')[0];

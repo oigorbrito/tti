@@ -1,12 +1,17 @@
 import {
   BriefcaseBusiness,
   Building2,
+  CalendarDays,
   ChartNoAxesCombined,
   Code2,
+  ContactRound,
+  Crosshair,
   FileCheck2,
+  FileText,
   Handshake,
   Images,
   Megaphone,
+  MessageCircle,
   Network,
   ShieldCheck,
   Sparkles,
@@ -19,6 +24,11 @@ import styles from './BusinessCeoDashboard.module.css';
 
 const iconMap = {
   'portfolio-specialist': BriefcaseBusiness,
+  crm: ContactRound,
+  calendar: CalendarDays,
+  documents: FileText,
+  hunting: Crosshair,
+  whatsapp: MessageCircle,
   studio: Images,
   'advertising-design': Video,
   'marketing-specialist': Megaphone,
@@ -31,6 +41,11 @@ const iconMap = {
 
 const orbitIcons: Partial<Record<BusinessCeoModuleKey, typeof Code2[]>> = {
   'portfolio-specialist': [Building2, Sparkles, Images],
+  crm: [ContactRound, MessageCircle, CalendarDays],
+  calendar: [CalendarDays, MessageCircle, FileText],
+  documents: [FileText, FileCheck2, Building2],
+  hunting: [Crosshair, Building2, ContactRound],
+  whatsapp: [MessageCircle, ContactRound, CalendarDays],
   'marketing-specialist': [Network, ChartNoAxesCombined, Megaphone],
   'partner-finder': [Network, Handshake, Building2],
   'authorized-pool': [Building2, ShieldCheck, Network],

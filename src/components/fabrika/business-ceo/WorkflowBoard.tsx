@@ -1,5 +1,6 @@
 'use client';
 
+import { Fragment } from 'react';
 import { WandSparkles } from 'lucide-react';
 
 import {
@@ -68,9 +69,6 @@ export function WorkflowBoard({
   onQuickWorkflow: () => void;
   workflowStatus: PortfolioWorkflowStatus | null;
 }) {
-  const [portfolio, studio, advertising, marketing] =
-    BUSINESS_CEO_MODULES.workflow;
-
   return (
     <section
       aria-labelledby="business-ceo-workflow-title"
@@ -82,7 +80,7 @@ export function WorkflowBoard({
             İş Akışı
           </h1>
           <p className={styles.panelDescription}>
-            Portföyünüzü keşiften pazarlamaya tek bir akışta yönetin.
+            Portföy, müşteri, randevu ve belgelerinizi tek akışta yönetin.
           </p>
         </div>
         <button
@@ -99,7 +97,7 @@ export function WorkflowBoard({
             <small>
               {workflowStatus
                 ? `Adım ${workflowStatus.step}/6 · ${workflowStatus.label}`
-                : 'Tek pencerede portföyden pazarlamaya'}
+                : 'Tek pencerede günlük operasyon'}
             </small>
           </span>
           {workflowStatus ? (
@@ -112,14 +110,14 @@ export function WorkflowBoard({
 
       <div className={styles.workflowBody}>
         <div className={styles.workflowDesktop}>
-          <div className={styles.sourceStack}>
-            <WorkflowCard module={portfolio} onSelect={onSelect} />
-            <WorkflowCard module={studio} onSelect={onSelect} />
-          </div>
-          <Connector merge />
-          <WorkflowCard module={advertising} onSelect={onSelect} />
-          <Connector />
-          <WorkflowCard module={marketing} onSelect={onSelect} />
+          {BUSINESS_CEO_MODULES.workflow.map((module, index) => (
+            <Fragment key={module.key}>
+              <WorkflowCard module={module} onSelect={onSelect} />
+              {index < BUSINESS_CEO_MODULES.workflow.length - 1 ? (
+                <Connector />
+              ) : null}
+            </Fragment>
+          ))}
         </div>
 
         <div className={styles.workflowMobile}>

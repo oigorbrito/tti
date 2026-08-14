@@ -2,6 +2,16 @@ import { describe, expect, it } from 'vitest';
 import { primaryModuleDefinitions } from './fabrika-primary-modules';
 
 describe('Fabrika ana modül sırası', () => {
+  it('Avcı modülünü paketli ürün dili olmadan tutar', () => {
+    expect(
+      primaryModuleDefinitions.find((module) => module.name === 'Avcı')
+    ).toMatchObject({
+      href: '/fabrika/avci',
+      description: 'Portföy fırsatları',
+      requiresHunter: true,
+    });
+  });
+
   it('Belge Merkezi M6 olarak Stüdyo modülünün hemen altında görünür', () => {
     const studioIndex = primaryModuleDefinitions.findIndex(
       (module) => module.name === 'Stüdyo'

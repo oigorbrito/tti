@@ -17,25 +17,9 @@ const MODULE_CARD_IMAGES: Partial<
     { src: string; alt: string }
   >
 > = {
-  developer: {
-    src: '/business-ceo/modules/ai-developer.png',
-    alt: 'AI Yazılımcı modül görseli',
-  },
-  'partner-finder': {
-    src: '/business-ceo/modules/ai-partner-finder.png',
-    alt: 'AI Partner Bulucu modül görseli',
-  },
-  'authorized-pool': {
-    src: '/business-ceo/modules/ai-authorized-portfolio-pool.png',
-    alt: 'AI Yetkili Portföy Havuzu modül görseli',
-  },
   'deed-tracking': {
     src: '/business-ceo/modules/ai-deed-tracking.png',
-    alt: 'AI Tapu Takip modül görseli',
-  },
-  'company-ceo': {
-    src: '/business-ceo/modules/ai-company-ceo.png',
-    alt: 'AI Şirket CEO modül görseli',
+    alt: 'Tapu Takip kısayol görseli',
   },
 };
 
@@ -45,7 +29,7 @@ export function ModuleCardGrid({
   onSelect: (module: BusinessCeoModuleDefinition) => void;
 }) {
   return (
-    <nav aria-label="Business CEO AI modülleri" className={styles.secondaryGrid}>
+    <nav aria-label="Operasyon kısayolları" className={styles.secondaryGrid}>
       {BUSINESS_CEO_MODULES.secondary.map((module) => {
         const image = MODULE_CARD_IMAGES[module.key];
 

@@ -20,7 +20,6 @@ import {
   Smartphone,
   LockKeyhole,
   FileText,
-  Handshake,
 } from 'lucide-react';
 import { useState } from 'react';
 import { primaryModuleDefinitions } from '@/lib/fabrika-primary-modules';
@@ -48,16 +47,13 @@ const primaryModules = primaryModuleDefinitions.map((module) => ({
   ...primaryModulePresentation[module.name],
   moduleNumber: 'moduleNumber' in module ? module.moduleNumber : undefined,
   requiresHunter: 'requiresHunter' in module ? module.requiresHunter : false,
-}));
+})).filter((module) =>
+  ['Komuta Merkezi', 'Portföyler', 'Avcı', 'Asistan', 'Belge Merkezi'].includes(
+    module.name
+  )
+);
 
 const realEstatePackages = [
-  {
-    name: 'Partner Ağı',
-    href: '/fabrika/partnerler',
-    icon: Handshake,
-    color: 'from-cyan-400 to-emerald-500',
-    description: 'Global İş Ortakları',
-  },
   {
     name: 'Merkezi CRM',
     href: '/fabrika/crm',
@@ -155,7 +151,7 @@ export default function FabrikaSidebar({
       </div>
 
       {/* Navigation */}
-      <nav className="custom-scrollbar flex-1 overflow-y-auto px-3 py-5" aria-label="Business CEO AI modülleri">
+      <nav className="custom-scrollbar flex-1 overflow-y-auto px-3 py-5" aria-label="Fabrika navigasyonu">
         <div className="space-y-1">
         {primaryModules.map((item) => {
           const isActive = pathname === item.href || 
@@ -166,7 +162,7 @@ export default function FabrikaSidebar({
               <div
                 key={item.href}
                 className="group flex min-h-11 items-center gap-3 rounded-lg border border-transparent px-3 py-2.5 text-slate-600"
-                title="Avcı paketi platform yöneticisi tarafından etkinleştirilir"
+                title="Avcı erişimi etkin değil"
               >
                 <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-slate-800 bg-slate-900 text-slate-600">
                   <LockKeyhole className="h-4 w-4" />
@@ -177,7 +173,7 @@ export default function FabrikaSidebar({
                       <span className="text-xs font-semibold text-slate-500">Avcı</span>
                       <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[9px] font-semibold text-slate-500">Kilitli</span>
                     </div>
-                    <p className="mt-0.5 text-[10px] text-slate-600">Ücretli eklenti</p>
+                    <p className="mt-0.5 text-[10px] text-slate-600">Erişim etkin değil</p>
                   </div>
                 )}
               </div>

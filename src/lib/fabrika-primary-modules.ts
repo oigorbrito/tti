@@ -18,7 +18,7 @@ export const primaryModuleDefinitions = [
   {
     name: 'Avcı',
     href: '/fabrika/avci',
-    description: 'Ücretli Portföy Toplayıcı',
+    description: 'Portföy fırsatları',
     moduleNumber: 2,
     requiresHunter: true,
   },

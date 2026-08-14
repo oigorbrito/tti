@@ -45,7 +45,7 @@ export function ModuleLaunchDialog({
                 <ModuleVisual moduleKey={module.key} />
               </div>
               <p className={styles.moduleDialogHint}>
-                Bu modül mevcut şirket kayıtlarınızı kullanır. Açıldığında kaldığınız
+                Bu bölüm mevcut kayıtlarınızı kullanır. Açıldığında kaldığınız
                 yerden devam edebilirsiniz.
               </p>
             </div>

@@ -9,7 +9,7 @@ const noOp = vi.fn();
 const deleteConversation = async () => undefined;
 
 describe('BusinessCeoDashboardView', () => {
-  it('keeps the requested workflow and secondary module order', () => {
+  it('renders the approved workflow and secondary modules', () => {
     const html = renderToStaticMarkup(
       <BusinessCeoDashboardView
         appointments={[]}
@@ -25,14 +25,16 @@ describe('BusinessCeoDashboardView', () => {
       />
     );
 
-    let cursor = -1;
     for (const definition of [
       ...BUSINESS_CEO_MODULES.workflow,
       ...BUSINESS_CEO_MODULES.secondary,
     ]) {
-      const next = html.indexOf(definition.title);
-      expect(next).toBeGreaterThan(cursor);
-      cursor = next;
+      expect(html).toContain(definition.title);
+    }
+    for (const definition of BUSINESS_CEO_MODULES.secondary) {
+      expect(html).toContain(
+        `aria-label="${definition.title} ayrıntılarını aç"`
+      );
     }
     expect(html).toContain('Henüz gerçek müşteri konuşması yok');
     expect(html).toContain('Hızlı akışı başlat');
@@ -41,23 +43,17 @@ describe('BusinessCeoDashboardView', () => {
     expect(html).toContain('aria-labelledby="business-ceo-sales-title"');
     expect(html).not.toContain('aria-label="Business CEO AI sistem durumu"');
     expect(html).not.toContain('aria-label="Örnek iş ortakları"');
-    expect(html).toContain('url=%2Fbusiness-ceo%2Fmodules%2Fai-developer.png');
-    expect(html).toContain('alt="AI Yazılımcı modül görseli"');
-    expect(html).toContain('url=%2Fbusiness-ceo%2Fmodules%2Fai-partner-finder.png');
-    expect(html).toContain('alt="AI Partner Bulucu modül görseli"');
-    expect(html).toContain(
-      'url=%2Fbusiness-ceo%2Fmodules%2Fai-authorized-portfolio-pool.png',
-    );
-    expect(html).toContain('alt="AI Yetkili Portföy Havuzu modül görseli"');
+    expect(html).toContain('aria-label="Operasyon kısayolları"');
+    expect(html).not.toContain('AI Yazılımcı');
+    expect(html).not.toContain('AI Partner Bulucu');
+    expect(html).not.toContain('AI Yetkili Portföy Havuzu');
+    expect(html).not.toContain('AI Şirket CEO');
+    expect(html).not.toContain('AI Stüdyo');
+    expect(html).not.toContain('AI Pazarlama Uzmanı');
     expect(html).toContain('url=%2Fbusiness-ceo%2Fmodules%2Fai-deed-tracking.png');
-    expect(html).toContain('alt="AI Tapu Takip modül görseli"');
-    expect(html).toContain('url=%2Fbusiness-ceo%2Fmodules%2Fai-company-ceo.png');
-    expect(html).toContain('alt="AI Şirket CEO modül görseli"');
+    expect(html).toContain('alt="Tapu Takip kısayol görseli"');
     expect(html).toContain('<dl class=');
     for (const definition of BUSINESS_CEO_MODULES.secondary) {
-      expect(html).toContain(
-        `aria-label="${definition.title} ayrıntılarını aç"`
-      );
       expect(html).not.toContain(`href="${definition.href}"`);
     }
   });
