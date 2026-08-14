@@ -6,7 +6,9 @@ const mocks = vi.hoisted(() => ({
   propertyUpdate: vi.fn(),
   propertyUpdateMany: vi.fn(),
   propertyFindMany: vi.fn(),
+  contactFindUnique: vi.fn(),
   contactFindFirst: vi.fn(),
+  contactCreate: vi.fn(),
   contactFindMany: vi.fn(),
   memberFindFirst: vi.fn(),
   memberFindMany: vi.fn(),
@@ -59,7 +61,9 @@ vi.mock('@/lib/prisma', () => {
       findMany: mocks.memberFindMany,
     },
     crmContact: {
+      findUnique: mocks.contactFindUnique,
       findFirst: mocks.contactFindFirst,
+      create: mocks.contactCreate,
       findMany: mocks.contactFindMany,
     },
     crmProperty: {
@@ -137,6 +141,7 @@ describe('POST /api/fabrika/workspace update-property', () => {
       imageUrl: 'https://cdn.example.test/property-a-old.jpg',
       status: 'DRAFT',
     });
+    mocks.contactFindUnique.mockResolvedValue(null);
     mocks.contactFindFirst.mockResolvedValue({ id: 'contact-a' });
     mocks.memberFindFirst.mockResolvedValue({ id: 'member-a' });
     mocks.propertyUpdateMany.mockResolvedValue({ count: 1 });
@@ -272,5 +277,63 @@ describe('POST /api/fabrika/workspace update-property', () => {
     });
     expect(mocks.propertyUpdate).not.toHaveBeenCalled();
     expect(mocks.eventCreate).not.toHaveBeenCalled();
+  });
+
+  it('creates a CRM contact through the canonical intake path', async () => {
+    mocks.contactFindUnique.mockResolvedValue(null);
+    mocks.contactFindFirst.mockResolvedValue(null);
+    mocks.contactCreate.mockResolvedValue({
+      id: 'contact-new',
+      companyAccountId: 'company-a',
+      assignedMemberId: 'member-a',
+      sourceConversationId: null,
+      phone: '+90 532 123 45 67',
+      phoneNormalized: '+905321234567',
+      email: 'lead@example.com',
+      source: 'Manual CRM',
+    });
+    const createResponse = await POST(
+      new Request('https://app.test/api/fabrika/workspace', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          action: 'create-contact',
+          name: 'Yeni Müşteri',
+          phone: '+90 532 123 45 67',
+          email: 'lead@example.com',
+          type: 'BUYER',
+          stage: 'NEW',
+          source: 'Manual CRM',
+          desiredLocation: 'Alanya',
+          desiredRoomCount: '2+1',
+          budgetMin: 1000000,
+          budgetMax: 2000000,
+          notes: 'İlk temas',
+          consentStatus: 'UNKNOWN',
+          assignedMemberId: 'member-a',
+        }),
+      })
+    );
+
+    expect(createResponse.status).toBe(200);
+    expect(mocks.contactCreate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          companyAccountId: 'company-a',
+          assignedMemberId: 'member-a',
+          phoneNormalized: '+905321234567',
+          source: 'Manual CRM',
+        }),
+      })
+    );
+    expect(mocks.activityCreate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          companyAccountId: 'company-a',
+          contactId: expect.any(String),
+          type: 'CONTACT_CREATED',
+        }),
+      })
+    );
   });
 });

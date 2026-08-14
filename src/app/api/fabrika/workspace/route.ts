@@ -28,6 +28,10 @@ import {
   type OneTimeMemberCredentials,
 } from '@/lib/company-members';
 import { calculateCrmScore } from '@/lib/crm-intelligence';
+import {
+  createOrResolveCrmContact,
+  recordCrmContactCreatedActivity,
+} from '@/lib/crm-contact-intake';
 
 const optionalText = z.string().trim().max(500).optional().nullable();
 const optionalId = z.string().trim().min(1).optional().nullable();
@@ -729,36 +733,29 @@ export async function POST(request: Request) {
         input.assignedMemberId,
         account.id
       );
-      const contact = await prisma.crmContact.create({
-        data: {
-          companyAccountId: account.id,
-          assignedMemberId,
-          name: input.name,
-          phone: asNullable(input.phone),
-          phoneNormalized: normalizeWorkspacePhone(input.phone),
-          email: asNullable(input.email),
-          type: input.type,
-          stage: input.stage,
-          source: asNullable(input.source),
-          desiredLocation: asNullable(input.desiredLocation),
-          desiredRoomCount: asNullable(input.desiredRoomCount),
-          budgetMin: input.budgetMin,
-          budgetMax: input.budgetMax,
-          notes: asNullable(input.notes),
-          consentStatus: input.consentStatus,
-          consentUpdatedAt:
-            input.consentStatus === ConsentStatus.UNKNOWN ? null : new Date(),
-        },
+      const result = await createOrResolveCrmContact({
+        companyAccountId: account.id,
+        assignedMemberId,
+        name: input.name,
+        phone: asNullable(input.phone),
+        email: asNullable(input.email),
+        type: input.type,
+        stage: input.stage,
+        source: asNullable(input.source),
+        desiredLocation: asNullable(input.desiredLocation),
+        desiredRoomCount: asNullable(input.desiredRoomCount),
+        budgetMin: input.budgetMin,
+        budgetMax: input.budgetMax,
+        notes: asNullable(input.notes),
+        consentStatus: input.consentStatus,
       });
-      await prisma.crmActivity.create({
-        data: {
+      if (result.created) {
+        await recordCrmContactCreatedActivity({
           companyAccountId: account.id,
-          contactId: contact.id,
-          type: 'CONTACT_CREATED',
-          title: 'Yeni müşteri CRM’e eklendi',
-          description: contact.name,
-        },
-      });
+          contactId: result.contact.id,
+          description: input.name,
+        });
+      }
     }
 
     if (input.action === 'update-contact') {
