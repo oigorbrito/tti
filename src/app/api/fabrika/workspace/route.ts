@@ -228,6 +228,13 @@ const actionSchema = z.discriminatedUnion('action', [
     propertyId: z.string().trim().min(1),
   }),
   z.object({
+    action: z.literal('create-match-task'),
+    matchId: z.string().trim().min(1),
+    title: z.string().trim().min(3).max(180).optional().nullable(),
+    dueAt: z.string().datetime().optional().nullable(),
+    assignedMemberId: optionalId,
+  }),
+  z.object({
     action: z.literal('sync-modules'),
   }),
   z.object({
@@ -493,7 +500,13 @@ async function getWorkspace(
     }),
     prisma.crmMatch.findMany({
       where: { companyAccountId },
-      include: {
+      select: {
+        id: true,
+        contactId: true,
+        propertyId: true,
+        score: true,
+        reasons: true,
+        status: true,
         contact: {
           select: {
             id: true,
@@ -1458,6 +1471,92 @@ export async function POST(request: Request) {
           priority: input.priority,
         },
       });
+    }
+
+    if (input.action === 'create-match-task') {
+      const match = await prisma.crmMatch.findFirst({
+        where: { id: input.matchId, companyAccountId: account.id },
+        select: {
+          id: true,
+          score: true,
+          reasons: true,
+          contact: {
+            select: {
+              id: true,
+              name: true,
+              phone: true,
+            },
+          },
+          property: {
+            select: {
+              id: true,
+              title: true,
+              location: true,
+              roomCount: true,
+              price: true,
+            },
+          },
+        },
+      });
+      if (!match) {
+        throw new WorkspaceActionError('Eşleşme bulunamadı.', 404);
+      }
+
+      const assignedMemberId = await ensureOwnedResource(
+        'member',
+        input.assignedMemberId,
+        account.id
+      );
+      const idempotencyKey = `match-task:${match.id}`;
+      const existingTask = await prisma.crmTask.findUnique({
+        where: {
+          companyAccountId_idempotencyKey: {
+            companyAccountId: account.id,
+            idempotencyKey,
+          },
+        },
+        select: { id: true },
+      });
+      if (!existingTask) {
+        await prisma.crmTask.create({
+          data: {
+            companyAccountId: account.id,
+            contactId: match.contact.id,
+            propertyId: match.property.id,
+            assignedMemberId,
+            title: input.title?.trim() || 'Eşleşme takibi',
+            type: CrmTaskType.FOLLOW_UP,
+            description: [
+              `Eşleşme skoru: ${match.score}`,
+              match.reasons.length > 0 ? `Nedenler: ${match.reasons.join(' · ')}` : null,
+              `Müşteri: ${match.contact.name}`,
+              match.contact.phone ? `Telefon: ${match.contact.phone}` : null,
+              `Portföy: ${match.property.title}`,
+              match.property.location ? `Konum: ${match.property.location}` : null,
+              match.property.roomCount ? `Oda: ${match.property.roomCount}` : null,
+              match.property.price != null ? `Fiyat: ${match.property.price}` : null,
+              'Kaynak: CrmMatch',
+            ]
+              .filter((value): value is string => Boolean(value))
+              .join('\n'),
+            dueAt: input.dueAt ? new Date(input.dueAt) : null,
+            priority: 2,
+            idempotencyKey,
+            assignmentReason: 'CRM eşleşmesi takibi',
+          },
+        });
+        await prisma.crmActivity.create({
+          data: {
+            companyAccountId: account.id,
+            contactId: match.contact.id,
+            propertyId: match.property.id,
+            actorMemberId: principal.member?.id || null,
+            type: 'MATCH_TASK_CREATED',
+            title: 'Eşleşme takibi görevi oluşturuldu',
+            description: `${match.contact.name} · ${match.property.title}`,
+          },
+        });
+      }
     }
 
     if (input.action === 'toggle-task') {

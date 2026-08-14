@@ -227,6 +227,17 @@ type ActivityItem = {
   createdAt: string;
 };
 
+type Match = {
+  id: string;
+  contactId: string;
+  propertyId: string;
+  score: number;
+  reasons: string[];
+  status: string;
+  contact: Pick<Contact, 'id' | 'name' | 'phone'>;
+  property: Pick<Property, 'id' | 'title' | 'location' | 'roomCount' | 'price'>;
+};
+
 type Workspace = {
   account: {
     id: string;
@@ -251,6 +262,7 @@ type Workspace = {
   properties: Property[];
   deals: Deal[];
   tasks: Task[];
+  matches: Match[];
   activities: ActivityItem[];
   metrics: {
     contacts: number;
@@ -838,6 +850,12 @@ export default function WorkspacePage({
           }
           onCreateContact={() => setDialog('contact')}
           onCreateDeal={() => setDialog('deal')}
+          onCreateMatchTask={(matchId) =>
+            postAction(
+              { action: 'create-match-task', matchId },
+              'Eşleşme takibi oluşturuldu.'
+            )
+          }
           onCreateTask={() => setDialog('task')}
           onEditContact={() => setDialog('contact-edit')}
           onFilterChange={setCrmFilter}
@@ -2224,7 +2242,7 @@ function propertyMatchScore(contact: Contact, property: Property) {
   return Math.min(score, 98);
 }
 
-function CrmExactWorkspace({
+export function CrmExactWorkspace({
   workspace,
   contacts,
   selectedContact,
@@ -2243,6 +2261,7 @@ function CrmExactWorkspace({
   setProfileView,
   onCreateContact,
   onCreateDeal,
+  onCreateMatchTask,
   onCreateTask,
   onEditContact,
   onScoreContact,
@@ -2267,6 +2286,7 @@ function CrmExactWorkspace({
   setProfileView: (value: 'overview' | 'activity') => void;
   onCreateContact: () => void;
   onCreateDeal: () => void;
+  onCreateMatchTask: (matchId: string) => Promise<boolean>;
   onCreateTask: () => void;
   onEditContact: () => void;
   onScoreContact: () => Promise<boolean>;
@@ -2288,14 +2308,8 @@ function CrmExactWorkspace({
     (task) => task.status === 'OPEN' && task.type === 'CALL' && sameDay(task.dueAt)
   ).length;
   const wonCount = workspace.deals.filter((deal) => deal.stage === 'WON').length;
-  const matchedProperties = selectedContact
-    ? workspace.properties
-        .map((property) => ({
-          property,
-          score: propertyMatchScore(selectedContact, property),
-        }))
-        .sort((left, right) => right.score - left.score)
-        .slice(0, 2)
+  const selectedContactMatches = selectedContact
+    ? workspace.matches.filter((match) => match.contact.id === selectedContact.id)
     : [];
   const nextTask = selectedContactTasks
     .filter((task) => task.status === 'OPEN')
@@ -2731,28 +2745,41 @@ function CrmExactWorkspace({
                         <h3>Eşleşen Portföy Önerileri</h3>
                         <Link href="/fabrika/portfoyler">Tümünü gör</Link>
                       </div>
-                      {matchedProperties.length > 0 ? (
+                      {selectedContactMatches.length > 0 ? (
                         <div className={crmStyles.matchGrid}>
-                          {matchedProperties.map(({ property, score }) => (
-                            <article key={property.id}>
+                          {selectedContactMatches.map((match) => (
+                            <article key={match.id}>
                               <div className={crmStyles.propertyImage}>
-                                {property.imageUrl ? (
+                                {match.property.imageUrl ? (
                                   // eslint-disable-next-line @next/next/no-img-element
-                                  <img alt="" src={property.imageUrl} />
+                                  <img alt="" src={match.property.imageUrl} />
                                 ) : (
                                   <Home />
                                 )}
-                                <span>%{score} Eşleşme</span>
+                                <span>%{match.score} Eşleşme</span>
                               </div>
                               <div className={crmStyles.propertyCopy}>
-                                <h4>{property.title}</h4>
-                                <p><MapPin /> {property.location || 'Konum belirtilmedi'}</p>
+                                <h4>{match.property.title}</h4>
+                                <p><MapPin /> {match.property.location || 'Konum belirtilmedi'}</p>
                                 <div>
-                                  <span><BedDouble /> {property.roomCount || '—'}</span>
-                                  <span><Building2 /> {property.area ? `${property.area} m²` : '—'}</span>
+                                  <span><BedDouble /> {match.property.roomCount || '—'}</span>
+                                  <span><Building2 /> {match.property.price ? `${match.property.price} ₺` : '—'}</span>
                                 </div>
-                                <strong>{money(property.price)}</strong>
+                                <strong>{money(match.property.price)}</strong>
+                                {match.reasons.length > 0 && (
+                                  <p className="mt-2 text-[11px] leading-5 text-slate-500">
+                                    {match.reasons.join(' · ')}
+                                  </p>
+                                )}
                               </div>
+                              <Button
+                                className="mt-3 w-full border-emerald-500/30 bg-emerald-500/10 text-xs text-emerald-200 hover:bg-emerald-500/20"
+                                disabled={saving}
+                                onClick={() => void onCreateMatchTask(match.id)}
+                                type="button"
+                              >
+                                Takip oluştur
+                              </Button>
                             </article>
                           ))}
                         </div>
