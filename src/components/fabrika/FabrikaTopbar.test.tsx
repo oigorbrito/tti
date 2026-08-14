@@ -1,4 +1,5 @@
 import { renderToStaticMarkup } from 'react-dom/server';
+import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({ pathname: '/fabrika' }));
@@ -17,6 +18,23 @@ vi.mock('./FabrikaJobIndicator', () => ({
 
 vi.mock('./NotificationBell', () => ({
   default: () => <button type="button" aria-label="Bildirimler" />,
+}));
+
+vi.mock('@/components/ui/dropdown-menu', () => ({
+  DropdownMenu: ({ children }: { children: ReactNode }) => <div>{children}</div>,
+  DropdownMenuContent: ({ children }: { children: ReactNode }) => (
+    <div>{children}</div>
+  ),
+  DropdownMenuItem: ({ children }: { children: ReactNode }) => (
+    <div>{children}</div>
+  ),
+  DropdownMenuLabel: ({ children }: { children: ReactNode }) => (
+    <div>{children}</div>
+  ),
+  DropdownMenuSeparator: () => <hr />,
+  DropdownMenuTrigger: ({ children }: { children: ReactNode }) => (
+    <>{children}</>
+  ),
 }));
 
 import FabrikaTopbar from './FabrikaTopbar';
@@ -48,7 +66,7 @@ describe('FabrikaTopbar role safety and keyboard surface', () => {
     mocks.pathname = '/fabrika';
   });
 
-  it('offers labelled topbar controls and owner-only settings to owners', () => {
+  it('offers labelled topbar controls and discreet owner-only settings', () => {
     const html = renderTopbar(baseSession);
 
     expect(html).toContain('aria-label="Business CEO AI ana ekran"');
@@ -58,8 +76,11 @@ describe('FabrikaTopbar role safety and keyboard surface', () => {
     expect(html).not.toContain('aria-label="Açık temaya geç"');
     expect(html).not.toContain('aria-label="Koyu temaya geç"');
     expect(html).toContain('aria-label="Modülleri aç"');
-    expect(html).toContain('aria-label="Şirket ve hesap menüsü"');
+    expect(html).toContain('aria-label="Hesap menüsü"');
+    expect(html).not.toContain('aria-label="Şirket ve hesap menüsü"');
     expect(html).toContain('href="/fabrika/ayarlar"');
+    expect(html).toContain('Ayarlar');
+    expect(html).not.toContain('Şirket Ayarlarınız');
   });
 
   it('uses the shared dark header logo on inner Fabrika pages', () => {
@@ -85,6 +106,7 @@ describe('FabrikaTopbar role safety and keyboard surface', () => {
     });
 
     expect(html).not.toContain('href="/fabrika/ayarlar"');
-    expect(html).toContain('aria-label="Şirket ve hesap menüsü"');
+    expect(html).toContain('aria-label="Hesap menüsü"');
+    expect(html).not.toContain('aria-label="Şirket ve hesap menüsü"');
   });
 });

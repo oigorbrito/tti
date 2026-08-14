@@ -4,24 +4,16 @@ import {
   Crown,
   ShieldCheck,
   Sparkles,
-  UserRound,
 } from 'lucide-react';
 import BusinessCeoMark from '@/components/fabrika/BusinessCeoMark';
 
 const accountTypes = [
   {
-    title: 'Patron girişi',
+    title: 'Giriş yap',
     description:
-      'Şirket, ekip, abonelik, entegrasyonlar ve tüm operasyonları yönetin.',
+      'Müşteriler, portföyler, görüşmeler, görevler ve belgelerinize erişin.',
     href: '/fabrika-giris/patron',
     icon: Crown,
-  },
-  {
-    title: 'Çalışan girişi',
-    description:
-      'Müşteriler, portföyler, görüşmeler, görevler ve üretim araçlarına erişin.',
-    href: '/fabrika-giris/calisan',
-    icon: UserRound,
   },
 ];
 
@@ -35,7 +27,7 @@ export default function FabrikaGirisPage() {
       <div className="relative mx-auto max-w-[1480px]">
         <div className="mb-8 flex items-center justify-between">
           <BusinessCeoMark />
-          <p className="hidden text-[10px] font-semibold uppercase tracking-[0.22em] text-slate-500 sm:block">Güvenli şirket erişimi</p>
+          <p className="hidden text-[10px] font-semibold uppercase tracking-[0.22em] text-slate-500 sm:block">Güvenli erişim</p>
         </div>
         <section className="flex min-h-[calc(100vh-8rem)] items-center justify-center">
         <div className="w-full max-w-4xl rounded-[28px] border border-[#c99a57]/30 bg-[#0b1625]/90 p-6 shadow-[0_40px_120px_rgba(0,0,0,.48)] backdrop-blur-xl sm:p-10 lg:p-12">
@@ -44,14 +36,14 @@ export default function FabrikaGirisPage() {
               <Sparkles className="h-7 w-7" aria-hidden="true" />
             </span>
             <h1 className="mt-3 font-serif text-3xl font-semibold tracking-wide text-[#f6f1e8] sm:text-5xl">
-              Hesap türünüzü seçin
+              Giriş yap
             </h1>
             <p className="mt-4 text-sm leading-6 text-slate-400 sm:text-base">
-              Şirketinizin güvenli yönetim çalışma alanına bağlanın.
+              Hesabınıza güvenli erişim için devam edin.
             </p>
           </div>
 
-          <div className="mt-8 grid gap-4 md:grid-cols-2">
+          <div className="mx-auto mt-8 grid max-w-xl gap-4">
             {accountTypes.map((accountType) => {
               const Icon = accountType.icon;
               return (
@@ -70,7 +62,7 @@ export default function FabrikaGirisPage() {
                     {accountType.description}
                   </p>
                   <span className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-emerald-400/35 bg-emerald-500/15 px-4 py-3 text-sm font-semibold text-emerald-200 transition group-hover:bg-emerald-500/25">
-                    {accountType.title.replace('girişi', 'olarak devam et')}
+                    Devam et
                     <ArrowRight
                       className="h-4 w-4 transition-transform group-hover:translate-x-1"
                       aria-hidden="true"
@@ -87,7 +79,7 @@ export default function FabrikaGirisPage() {
               aria-hidden="true"
             />
             <p className="text-xs leading-5 text-slate-400">
-              Her kullanıcı yalnızca yetkili olduğu şirket verilerine erişebilir.
+              Erişim yetkili kullanıcılar için güvenli şekilde korunur.
             </p>
           </div>
         </div>

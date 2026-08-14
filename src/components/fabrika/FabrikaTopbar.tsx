@@ -75,7 +75,7 @@ const pageNames: Record<string, string> = {
   '/fabrika/partnerler': 'AI Partner Bulucu',
   '/fabrika/yetkili-havuz': 'AI Yetkili Portföy Havuzu',
   '/fabrika/tapu-takip': 'AI Tapu Takip',
-  '/fabrika/ayarlar': 'Şirket Ayarlarınız',
+  '/fabrika/ayarlar': 'Ayarlar',
   '/fabrika/whatsapp': 'WhatsApp bağlantısı',
 };
 
@@ -266,19 +266,6 @@ export default function FabrikaTopbar({
             ⌘K
           </kbd>
         </button>
-        {session.principalType === 'OWNER' ? (
-          <Link
-            className={`hidden min-h-10 items-center gap-2 rounded-xl border px-3 text-xs font-semibold shadow-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 sm:flex ${
-              isDashboardHome
-                ? 'border-[#365269] bg-[#0b1522] text-slate-100 hover:border-sky-400/45 hover:bg-[#101d2c]'
-                : 'border-amber-100/25 bg-amber-100/[0.04] text-slate-200 hover:border-amber-100/45 hover:bg-amber-100/[0.08]'
-            }`}
-            href="/fabrika/ayarlar"
-          >
-            <Settings className="h-4 w-4" aria-hidden="true" />
-            <span className="hidden lg:inline">Şirket Ayarlarınız</span>
-          </Link>
-        ) : null}
         <NotificationBell bright={false} />
         <Sheet open={navigationOpen} onOpenChange={setNavigationOpen}>
           <SheetTrigger asChild>
@@ -323,7 +310,7 @@ export default function FabrikaTopbar({
                   ? 'border-[#203a52] bg-[#071421] hover:border-sky-400/45 hover:bg-[#0a1a2a]'
                   : 'border-transparent hover:border-cyan-300/25 hover:bg-cyan-300/[0.05]'
               }`}
-              aria-label="Şirket ve hesap menüsü"
+              aria-label="Hesap menüsü"
             >
               <CompanyMark {...account} bright={false} />
               <span className="hidden min-w-0 max-w-40 lg:block">
@@ -331,7 +318,7 @@ export default function FabrikaTopbar({
                   {account.companyName}
                 </span>
                 <span className="block truncate text-[10px] text-slate-500">
-                  {session.principalType === 'OWNER' ? 'Patron hesabı' : 'Çalışan hesabı'}
+                  {session.principalType === 'OWNER' ? 'Yetkili hesap' : 'Kullanıcı hesabı'}
                 </span>
               </span>
               <ChevronDown className="hidden h-4 w-4 text-slate-500 lg:block" aria-hidden="true" />
@@ -358,7 +345,7 @@ export default function FabrikaTopbar({
             {session.principalType === 'OWNER' ? (
               <DropdownMenuItem asChild className="min-h-10 focus:bg-cyan-300/10 focus:text-cyan-100">
                 <Link href="/fabrika/ayarlar">
-                  <Settings className="text-cyan-300" /> Şirket Ayarlarınız
+                  <Settings className="text-cyan-300" /> Ayarlar
                 </Link>
               </DropdownMenuItem>
             ) : null}

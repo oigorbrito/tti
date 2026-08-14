@@ -73,13 +73,6 @@ const realEstatePackages = [
     description: 'Görev & Randevu',
   },
   {
-    name: 'Şirket & Ekip',
-    href: '/fabrika/sirket',
-    icon: Settings2,
-    color: 'from-emerald-400 to-teal-500',
-    description: 'Ekip & Erişim',
-  },
-  {
     name: 'WhatsApp',
     href: '/fabrika/whatsapp',
     icon: Smartphone,
