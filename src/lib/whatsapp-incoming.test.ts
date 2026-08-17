@@ -80,6 +80,7 @@ vi.mock('@/lib/prisma', () => ({
     whatsAppMessage: { create: mocks.whatsappMessageCreate },
     crmContact: { findFirst: mocks.contactFindFirst },
     whatsAppConfig: { findUnique: vi.fn() },
+    whatsAppOutboxMessage: { findUnique: vi.fn() },
   },
 }));
 vi.mock('@/lib/assistant-messaging', () => ({

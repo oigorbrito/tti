@@ -924,6 +924,23 @@ export type CompanyWhatsAppQueueInput = {
   deferDispatch?: boolean;
 };
 
+/** @internal Keeps Prisma's default and idempotency validation in agreement. */
+export function normalizeWhatsAppRecipientType(
+  recipientType: CompanyWhatsAppQueueInput['recipientType']
+) {
+  return recipientType || ('UNKNOWN' as const);
+}
+
+/** @internal Keeps a WAHA LID address intact while validating its digits. */
+export function normalizeWhatsAppRecipientAddress(value: string) {
+  const trimmed = value.trim();
+  const digits = trimmed.replace(/\D/g, '');
+  return {
+    digits,
+    address: /@lid$/i.test(trimmed) ? `${digits}@lid` : digits,
+  };
+}
+
 export async function queueCompanyWhatsAppMessage(
   input: CompanyWhatsAppQueueInput
 ) {
@@ -950,7 +967,9 @@ export async function queueCompanyWhatsAppMessage(
       'Yeni numaralara ilk temas gönderimi şirket ayarlarında kapalı.'
     );
   }
-  let phone = input.to.replace(/\D/g, '');
+  const normalizedRecipient = normalizeWhatsAppRecipientAddress(input.to);
+  let phone = normalizedRecipient.digits;
+  let deliveryAddress = normalizedRecipient.address;
   if (
     input.huntedContactId ||
     input.purpose === 'SALES_AUTHORITY_DISCUSSION' ||
@@ -978,11 +997,13 @@ export async function queueCompanyWhatsAppMessage(
       throw new Error('Alıcı, onaylanmış Avcı iletişim kaydıyla eşleşmiyor.');
     }
     phone = policy.phone;
+    deliveryAddress = phone;
   }
   if (phone.length < 10 || phone.length > 15) {
     throw new Error('Geçerli, ülke kodlu bir telefon numarası girin.');
   }
   const idempotencyKey = input.idempotencyKey || randomUUID();
+  const recipientType = normalizeWhatsAppRecipientType(input.recipientType);
   const createOutbox = async (tx: Prisma.TransactionClient) => {
     const [
       conversation,
@@ -1117,7 +1138,7 @@ export async function queueCompanyWhatsAppMessage(
         contactId: input.contactId,
         huntedContactId: input.huntedContactId,
         propertyId: input.propertyId,
-        recipientType: input.recipientType,
+        recipientType,
         recipientId: input.recipientId,
         purpose: input.purpose,
         relatedTaskId: input.relatedTaskId,
@@ -1126,7 +1147,7 @@ export async function queueCompanyWhatsAppMessage(
         correlationId: input.correlationId,
         replyToProviderMessageId: input.replyToProviderMessageId,
         metadata: input.metadata,
-        toPhone: phone,
+        toPhone: deliveryAddress,
         content: input.text,
         provider,
         idempotencyKey,
@@ -1135,7 +1156,7 @@ export async function queueCompanyWhatsAppMessage(
       },
     });
     if (
-      record.toPhone !== phone ||
+      record.toPhone !== deliveryAddress ||
       record.content !== input.text ||
       (input.conversationId &&
         record.conversationId !== input.conversationId) ||
@@ -1143,7 +1164,7 @@ export async function queueCompanyWhatsAppMessage(
       record.contactId !== (input.contactId || null) ||
       record.huntedContactId !== (input.huntedContactId || null) ||
       record.propertyId !== (input.propertyId || null) ||
-      record.recipientType !== (input.recipientType || null) ||
+      record.recipientType !== recipientType ||
       record.recipientId !== (input.recipientId || null) ||
       record.purpose !== (input.purpose || null) ||
       record.relatedTaskId !== (input.relatedTaskId || null) ||
