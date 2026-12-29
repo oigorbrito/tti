@@ -1698,6 +1698,18 @@ export async function POST(request: Request) {
           assignedMemberId,
           now: new Date(),
         });
+
+        await prisma.crmActivity.create({
+          data: {
+            companyAccountId: account.id,
+            contactId: match.contact.id,
+            propertyId: match.property.id,
+            actorMemberId: principal.member?.id || null,
+            type: 'VISIT_SCHEDULED',
+            title: 'Ziyaret planlandı',
+            description: `${match.contact.name} · ${match.property.title}`,
+          },
+        });
       }
     }
 

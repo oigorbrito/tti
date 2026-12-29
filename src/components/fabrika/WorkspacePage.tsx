@@ -235,7 +235,7 @@ type Match = {
   reasons: string[];
   status: string;
   contact: Pick<Contact, 'id' | 'name' | 'phone'>;
-  property: Pick<Property, 'id' | 'title' | 'location' | 'roomCount' | 'price'>;
+  property: Pick<Property, 'id' | 'title' | 'location' | 'roomCount' | 'price' | 'imageUrl'>;
 };
 
 type Workspace = {

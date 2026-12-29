@@ -14,6 +14,7 @@ const mocks = vi.hoisted(() => ({
   taskFindUnique: vi.fn(),
   taskCreate: vi.fn(),
   activityCreate: vi.fn(),
+  memberFindFirst: vi.fn(),
   createViewingWorkflow: vi.fn(),
 }));
 
@@ -94,7 +95,7 @@ vi.mock('@/lib/prisma', () => ({
       }),
     },
     companyMember: {
-      findFirst: vi.fn().mockResolvedValue({ id: 'member-a' }),
+      findFirst: mocks.memberFindFirst,
       findMany: vi.fn().mockResolvedValue([]),
     },
     crmDeal: { findMany: vi.fn().mockResolvedValue([]) },
@@ -111,6 +112,9 @@ vi.mock('@/lib/prisma', () => ({
 }));
 
 import { POST } from './workspace/route';
+
+const futureAt = (hours: number) =>
+  new Date(Date.now() + hours * 60 * 60 * 1000).toISOString();
 
 describe('workspace create-match-task', () => {
   beforeEach(() => {
@@ -145,6 +149,7 @@ describe('workspace create-match-task', () => {
       },
     });
     mocks.conversationFindFirst.mockResolvedValue({ id: 'conversation-a' });
+    mocks.memberFindFirst.mockResolvedValue({ id: 'member-a' });
     mocks.appointmentFindFirst.mockResolvedValue(null);
     mocks.appointmentCreate.mockResolvedValue({ id: 'appointment-a' });
     mocks.viewingWorkflowFindUnique.mockResolvedValue(null);
@@ -247,7 +252,7 @@ describe('workspace create-match-task', () => {
         body: JSON.stringify({
           action: 'create-match-viewing',
           matchId: 'match-a',
-          scheduledAt: '2026-08-15T10:00:00.000Z',
+          scheduledAt: futureAt(24),
           assignedMemberId: 'member-a',
           note: 'Öğleden sonra uygun.',
         }),
@@ -288,6 +293,16 @@ describe('workspace create-match-task', () => {
         customerMessage: 'Öğleden sonra uygun.',
       })
     );
+    expect(mocks.activityCreate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          companyAccountId: 'company-a',
+          contactId: 'contact-a',
+          propertyId: 'property-a',
+          type: 'VISIT_SCHEDULED',
+        }),
+      })
+    );
   });
 
   it('rejects cross-account or missing conversation matches', async () => {
@@ -317,7 +332,7 @@ describe('workspace create-match-task', () => {
         body: JSON.stringify({
           action: 'create-match-viewing',
           matchId: 'match-a',
-          scheduledAt: '2026-08-15T10:00:00.000Z',
+          scheduledAt: futureAt(24),
         }),
       })
     );
@@ -338,7 +353,7 @@ describe('workspace create-match-task', () => {
         body: JSON.stringify({
           action: 'create-match-viewing',
           matchId: 'match-a',
-          scheduledAt: '2026-08-15T10:00:00.000Z',
+          scheduledAt: futureAt(24),
         }),
       })
     );
@@ -350,12 +365,125 @@ describe('workspace create-match-task', () => {
         body: JSON.stringify({
           action: 'create-match-viewing',
           matchId: 'match-a',
-          scheduledAt: '2026-08-15T10:00:00.000Z',
+          scheduledAt: futureAt(24),
         }),
       })
     );
 
     expect(mocks.appointmentCreate).toHaveBeenCalledTimes(1);
     expect(mocks.createViewingWorkflow).toHaveBeenCalledTimes(1);
+  });
+
+  it('creates a viewing without an assigned member (auto-assignment)', async () => {
+    const response = await POST(
+      new Request('https://app.test/api/fabrika/workspace', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          action: 'create-match-viewing',
+          matchId: 'match-a',
+          scheduledAt: futureAt(24),
+        }),
+      })
+    );
+
+    expect(response.status).toBe(200);
+    expect(mocks.appointmentCreate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          contactId: 'contact-a',
+          propertyId: 'property-a',
+          assignedMemberId: null,
+        }),
+      })
+    );
+    expect(mocks.createViewingWorkflow).toHaveBeenCalledWith(
+      expect.objectContaining({ assignedMemberId: null })
+    );
+  });
+
+  it('rejects an assigned member from another workspace', async () => {
+    mocks.memberFindFirst.mockResolvedValue(null);
+
+    const response = await POST(
+      new Request('https://app.test/api/fabrika/workspace', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          action: 'create-match-viewing',
+          matchId: 'match-a',
+          scheduledAt: futureAt(24),
+          assignedMemberId: 'member-other',
+        }),
+      })
+    );
+
+    expect(response.status).toBe(404);
+    expect(mocks.appointmentCreate).not.toHaveBeenCalled();
+    expect(mocks.createViewingWorkflow).not.toHaveBeenCalled();
+  });
+
+  it('rejects a nonexistent or cross-account match', async () => {
+    mocks.matchFindFirst.mockResolvedValue(null);
+
+    const response = await POST(
+      new Request('https://app.test/api/fabrika/workspace', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          action: 'create-match-viewing',
+          matchId: 'match-other',
+          scheduledAt: futureAt(24),
+        }),
+      })
+    );
+
+    expect(response.status).toBe(404);
+    expect(mocks.appointmentCreate).not.toHaveBeenCalled();
+    expect(mocks.createViewingWorkflow).not.toHaveBeenCalled();
+  });
+
+  it('rejects an invalid (past) scheduledAt', async () => {
+    const response = await POST(
+      new Request('https://app.test/api/fabrika/workspace', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          action: 'create-match-viewing',
+          matchId: 'match-a',
+          scheduledAt: new Date(Date.now() - 60 * 60 * 1000).toISOString(),
+        }),
+      })
+    );
+
+    expect(response.status).toBe(409);
+    expect(mocks.appointmentCreate).not.toHaveBeenCalled();
+    expect(mocks.createViewingWorkflow).not.toHaveBeenCalled();
+  });
+
+  it('derives contact and property from the match, ignoring arbitrary ids', async () => {
+    const response = await POST(
+      new Request('https://app.test/api/fabrika/workspace', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          action: 'create-match-viewing',
+          matchId: 'match-a',
+          scheduledAt: futureAt(24),
+          contactId: 'hacker-contact',
+          propertyId: 'hacker-property',
+        }),
+      })
+    );
+
+    expect(response.status).toBe(200);
+    expect(mocks.appointmentCreate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          contactId: 'contact-a',
+          propertyId: 'property-a',
+        }),
+      })
+    );
   });
 });

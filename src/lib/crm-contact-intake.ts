@@ -68,7 +68,7 @@ export async function createOrResolveCrmContact(
   } as const;
 
   async function mergeExisting(
-    existing: typeof baseSelect & { id: string },
+    existing: CrmContactIntakeResult['contact'],
     resolvedBy: CrmContactIntakeResult['resolvedBy']
   ): Promise<CrmContactIntakeResult> {
     const nextSourceConversationId =
