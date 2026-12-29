@@ -35,43 +35,43 @@ type SearchResult = {
 
 const quickActions = [
   {
-    label: 'Yeni portföy',
-    description: 'Portföy oluşturma ekranını aç',
+    label: 'Novo imóvel',
+    description: 'Abrir tela de cadastro de portfólio',
     href: '/fabrika/portfoyler?action=new',
     icon: Home,
     shortcut: 'P',
   },
   {
-    label: 'Yeni müşteri',
-    description: 'CRM müşteri formunu aç',
+    label: 'Novo cliente',
+    description: 'Abrir formulário de cliente no CRM',
     href: '/fabrika/crm?action=new',
     icon: UserRound,
     shortcut: 'M',
   },
   {
-    label: 'Yeni randevu veya görev',
-    description: 'Takvim kayıt formunu aç',
+    label: 'Novo agendamento ou tarefa',
+    description: 'Abrir formulário de registro na agenda',
     href: '/fabrika/takvim?action=new',
     icon: CalendarPlus,
     shortcut: 'T',
   },
   {
-    label: 'Yeni kampanya',
-    description: 'Pazarlama akışını aç',
+    label: 'Nova campanha',
+    description: 'Abrir fluxo de marketing',
     href: '/fabrika/pazarlamaci?action=new',
     icon: Megaphone,
     shortcut: 'K',
   },
   {
-    label: 'Yeni belge',
-    description: 'Belge kataloğunu aç',
+    label: 'Novo documento',
+    description: 'Abrir catálogo de documentos',
     href: '/fabrika/belgeler?action=new',
     icon: FilePlus2,
     shortcut: 'B',
   },
   {
-    label: 'Stüdyo çalışması',
-    description: 'Görsel çalışma alanını aç',
+    label: 'Trabalho no estúdio',
+    description: 'Abrir área de trabalho visual',
     href: '/fabrika/studyo?action=new',
     icon: Sparkles,
     shortcut: 'S',
@@ -151,36 +151,36 @@ export default function FabrikaCommandPalette({
   return (
     <CommandDialog
       className="top-[12vh] w-[min(44rem,calc(100vw-1rem))] max-w-none translate-y-0 border-slate-700 bg-slate-950 text-slate-100 shadow-2xl"
-      description="Şirket kayıtlarında ara veya hızlı işlem başlat"
+      description="Pesquisar registros da empresa ou iniciar ação rápida"
       onOpenChange={handleOpenChange}
       open={open}
       showCloseButton
-      title="Panelde ara"
+      title="Pesquisar no painel"
     >
       <Command className="bg-slate-950 text-slate-100">
         <CommandInput
           autoFocus
           className="h-11 text-base text-slate-100 placeholder:text-slate-500"
           onValueChange={setQuery}
-          placeholder="Müşteri, telefon, portföy, görev, belge veya kampanya ara…"
+          placeholder="Pesquisar cliente, telefone, imóvel, tarefa, documento ou campanha…"
           value={query}
         />
         <CommandList className="max-h-[min(65vh,34rem)] px-1 pb-2">
           {loading && (
             <div className="flex items-center justify-center gap-2 px-4 py-8 text-sm text-slate-400">
-              <Loader2 className="h-4 w-4 animate-spin" /> Aranıyor…
+              <Loader2 className="h-4 w-4 animate-spin" /> Pesquisando…
             </div>
           )}
 
           {!loading && query.trim().length >= 2 && results.length === 0 && (
             <CommandEmpty className="py-10 text-slate-400">
               <Search className="mx-auto mb-3 h-6 w-6 text-slate-600" />
-              Bu şirkette eşleşen kayıt bulunamadı.
+              Nenhum registro correspondente encontrado nesta empresa.
             </CommandEmpty>
           )}
 
           {query.trim().length < 2 && (
-            <CommandGroup heading="Hızlı işlemler">
+            <CommandGroup heading="Ações rápidas">
               {quickActions.map((action) => {
                 const Icon = action.icon;
                 return (

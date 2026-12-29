@@ -64,23 +64,23 @@ const moduleIcons = {
 } as const;
 
 const pageNames: Record<string, string> = {
-  '/fabrika': 'Ana ekran',
+  '/fabrika': 'Tela inicial',
   '/fabrika/crm': 'CRM',
-  '/fabrika/portfoyler': 'Portföylerimiz',
-  '/fabrika/satis': 'Satış fırsatları',
-  '/fabrika/takvim': 'Randevular ve görevler',
-  '/fabrika/sirket': 'Şirket ve ekip',
-  '/fabrika/asistan': 'AI Satış Uzmanı',
-  '/fabrika/avci': 'Avcı',
-  '/fabrika/pazarlamaci': 'Pazarlama',
-  '/fabrika/studyo': 'Stüdyo',
-  '/fabrika/belgeler': 'Belgeler',
-  '/fabrika/yazilimci': 'Site ayarları',
-  '/fabrika/partnerler': 'Partnerler',
-  '/fabrika/yetkili-havuz': 'Yetkili Portföy Havuzu',
-  '/fabrika/tapu-takip': 'Tapu Takip',
-  '/fabrika/ayarlar': 'Ayarlar',
-  '/fabrika/whatsapp': 'WhatsApp bağlantısı',
+  '/fabrika/portfoyler': 'Nossos Imóveis',
+  '/fabrika/satis': 'Oportunidades de venda',
+  '/fabrika/takvim': 'Agendamentos e tarefas',
+  '/fabrika/sirket': 'Empresa e equipe',
+  '/fabrika/asistan': 'Especialista de Vendas IA',
+  '/fabrika/avci': 'Captação',
+  '/fabrika/pazarlamaci': 'Marketing',
+  '/fabrika/studyo': 'Estúdio',
+  '/fabrika/belgeler': 'Documentos',
+  '/fabrika/yazilimci': 'Configurações do site',
+  '/fabrika/partnerler': 'Parceiros',
+  '/fabrika/yetkili-havuz': 'Pool de Imóveis Autorizados',
+  '/fabrika/tapu-takip': 'Acompanhamento de Escritura',
+  '/fabrika/ayarlar': 'Configurações',
+  '/fabrika/whatsapp': 'Conexão WhatsApp',
 };
 
 interface FabrikaTopbarProps {
@@ -97,7 +97,7 @@ function BusinessCeoWordmark({ dashboardHome = false }: { dashboardHome?: boolea
       <Link
         href="/fabrika"
         className="group flex min-h-11 items-center rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300"
-        aria-label="Business CEO AI ana ekran"
+        aria-label="Tela inicial Business CEO AI"
       >
         <span
           className="relative block h-6 w-[202px] shrink-0 overflow-hidden"
@@ -169,7 +169,7 @@ function ModuleNavigation({ onNavigate }: { onNavigate?: () => void }) {
   );
 
   return (
-    <nav className="grid gap-2" aria-label="Fabrika navigasyonu">
+    <nav className="grid gap-2" aria-label="Navegação do painel">
       {modules.map((module) => {
         const Icon = moduleIcons[module.key];
         const modulePathname = module.href.split('?')[0];
@@ -262,10 +262,10 @@ export default function FabrikaTopbar({
               ? 'border-[#285071] bg-[#061426] text-slate-300 shadow-[0_0_18px_rgba(19,116,190,0.08)] hover:border-sky-400/55 hover:bg-[#0a1b30] hover:text-sky-200'
               : 'border-slate-800 bg-[#091525] text-slate-400 hover:border-cyan-300/30 hover:text-slate-100'
           }`}
-          aria-label="Panelde ara"
+          aria-label="Pesquisar no painel"
         >
           <Search className="h-4 w-4" aria-hidden="true" />
-          <span className="hidden xl:inline">Panelde ara</span>
+          <span className="hidden xl:inline">Pesquisar no painel</span>
           <kbd className="hidden rounded border border-slate-700 px-1.5 py-0.5 font-mono text-[10px] text-slate-500 xl:inline">
             ⌘K
           </kbd>
@@ -280,7 +280,7 @@ export default function FabrikaTopbar({
                   : 'border-slate-800 bg-[#091525] text-slate-300 hover:border-cyan-300/35 hover:text-cyan-200'
               }`}
               type="button"
-              aria-label="Modülleri aç"
+              aria-label="Abrir módulos"
             >
               <Grid2X2 className="hidden h-4.5 w-4.5 sm:block" aria-hidden="true" />
               <Menu className="h-5 w-5 sm:hidden" aria-hidden="true" />
@@ -293,10 +293,10 @@ export default function FabrikaTopbar({
             <SheetHeader className="border-b border-slate-800 px-5 py-5">
               <SheetTitle className="flex items-center gap-2 text-slate-100">
                 <Bot className="h-5 w-5 text-cyan-300" aria-hidden="true" />
-                Modüller
+                Módulos
               </SheetTitle>
               <SheetDescription className="text-slate-500">
-                Yapmak istediğiniz işi seçin. Mevcut verileriniz korunur.
+                Escolha o módulo desejado. Seus dados atuais serão preservados.
               </SheetDescription>
             </SheetHeader>
             <div className="min-h-0 flex-1 overflow-y-auto p-4 custom-scrollbar">
@@ -314,7 +314,7 @@ export default function FabrikaTopbar({
                   ? 'border-[#203a52] bg-[#071421] hover:border-sky-400/45 hover:bg-[#0a1a2a]'
                   : 'border-transparent hover:border-cyan-300/25 hover:bg-cyan-300/[0.05]'
               }`}
-              aria-label="Hesap menüsü"
+              aria-label="Menu da conta"
             >
               <CompanyMark {...account} bright={false} />
               <span className="hidden min-w-0 max-w-40 lg:block">
@@ -322,7 +322,7 @@ export default function FabrikaTopbar({
                   {account.companyName}
                 </span>
                 <span className="block truncate text-[10px] text-slate-500">
-                  {session.principalType === 'OWNER' ? 'Yetkili hesap' : 'Kullanıcı hesabı'}
+                  {session.principalType === 'OWNER' ? 'Conta autorizada' : 'Conta de usuário'}
                 </span>
               </span>
               <ChevronDown className="hidden h-4 w-4 text-slate-500 lg:block" aria-hidden="true" />
@@ -343,19 +343,19 @@ export default function FabrikaTopbar({
             <DropdownMenuSeparator className="bg-slate-800" />
             <DropdownMenuItem asChild className="min-h-10 focus:bg-cyan-300/10 focus:text-cyan-100">
               <Link href="/fabrika">
-                <CircleUserRound className="text-cyan-300" /> Ana ekran
+                <CircleUserRound className="text-cyan-300" /> Tela inicial
               </Link>
             </DropdownMenuItem>
             {session.principalType === 'OWNER' ? (
               <DropdownMenuItem asChild className="min-h-10 focus:bg-cyan-300/10 focus:text-cyan-100">
                 <Link href="/fabrika/ayarlar">
-                  <Settings className="text-cyan-300" /> Ayarlar
+                  <Settings className="text-cyan-300" /> Configurações
                 </Link>
               </DropdownMenuItem>
             ) : null}
             <DropdownMenuItem asChild className="min-h-10 focus:bg-cyan-300/10 focus:text-cyan-100">
               <Link href="/fabrika/asistan">
-                <MessageCircleMore className="text-cyan-300" /> AI Satış Uzmanı
+                <MessageCircleMore className="text-cyan-300" /> Especialista de Vendas IA
               </Link>
             </DropdownMenuItem>
             <DropdownMenuSeparator className="bg-slate-800" />
@@ -364,7 +364,7 @@ export default function FabrikaTopbar({
               disabled={loggingOut}
               onSelect={handleLogout}
             >
-              <LogOut /> {loggingOut ? 'Çıkış yapılıyor…' : 'Oturumu kapat'}
+              <LogOut /> {loggingOut ? 'Saindo…' : 'Encerrar sessão'}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

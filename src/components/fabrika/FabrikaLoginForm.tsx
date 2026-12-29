@@ -16,22 +16,22 @@ type LoginVariant = 'owner' | 'employee';
 
 const variants = {
   owner: {
-    title: 'Patron girişi',
+    title: 'Acesso do Proprietário',
     description:
-      'Platform yöneticisinin şirketiniz için oluşturduğu patron bilgilerini kullanın.',
-    firstLabel: 'Giriş anahtarı',
-    firstPlaceholder: 'Şirket giriş anahtarını girin',
-    secondLabel: 'Doğrulama kodu',
+      'Use as credenciais de proprietário criadas pelo administrador da plataforma para a sua empresa.',
+    firstLabel: 'Chave de acesso',
+    firstPlaceholder: 'Digite a chave de acesso da empresa',
+    secondLabel: 'Código de verificação',
     endpoint: '/api/fabrika-auth/login',
     icon: BriefcaseBusiness,
   },
   employee: {
-    title: 'Çalışan girişi',
+    title: 'Acesso do Colaborador',
     description:
-      'Patronunuzun veya platform yöneticisinin oluşturduğu çalışan bilgilerini kullanın.',
-    firstLabel: 'Kullanıcı adı',
-    firstPlaceholder: 'ornek-sirket.ayse',
-    secondLabel: 'Giriş kodu',
+      'Use as credenciais de colaborador criadas pelo seu gestor ou administrador da plataforma.',
+    firstLabel: 'Nome de usuário',
+    firstPlaceholder: 'empresa-exemplo.ana',
+    secondLabel: 'Código de acesso',
     endpoint: '/api/fabrika-auth/employee-login',
     icon: UserRound,
   },
@@ -78,13 +78,13 @@ export default function FabrikaLoginForm({
       const result = (await response.json()) as { error?: string };
 
       if (!response.ok) {
-        setError(result.error || 'Giriş yapılamadı.');
+        setError(result.error || 'Não foi possível entrar.');
         return;
       }
 
       window.location.assign('/fabrika');
     } catch {
-      setError('Sunucuya ulaşılamadı. Lütfen tekrar deneyin.');
+      setError('Não foi possível conectar ao servidor. Tente novamente.');
     } finally {
       setLoading(false);
     }
@@ -103,7 +103,7 @@ export default function FabrikaLoginForm({
             href="/fabrika-giris"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-            Hesap türüne dön
+            Voltar ao tipo de conta
           </Link>
 
           <div className="rounded-[24px] border border-[#c99a57]/30 bg-[#0b1625]/92 p-7 shadow-[0_40px_100px_rgba(0,0,0,.45)] backdrop-blur-xl sm:p-8">
@@ -201,7 +201,7 @@ export default function FabrikaLoginForm({
                     aria-hidden="true"
                   />
                 ) : null}
-                {loading ? 'Doğrulanıyor' : 'Güvenli giriş yap'}
+                {loading ? 'Verificando' : 'Entrar com segurança'}
               </button>
             </form>
           </div>

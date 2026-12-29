@@ -15,7 +15,7 @@ export default function Footer() {
             </Link>
 
             <p className="text-xs leading-relaxed text-slate-400 font-medium">
-              Gayrimenkul şirketlerinin portföy, müşteri, iletişim, pazarlama ve ekip operasyonlarını yapay zekâ destekli tek bir yönetim alanında birleştiren işletim sistemi.
+              Sistema operacional com IA que reúne portfólio, clientes, comunicação, marketing e operações de equipe para empresas imobiliárias em um único ambiente de gestão.
             </p>
 
             <div className="flex gap-4 text-xs font-bold text-slate-400">
@@ -30,13 +30,13 @@ export default function Footer() {
           <div>
             <h3 className="font-serif text-white text-base font-black mb-6 flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-cyan-400"></span>
-              Hızlı Navigasyon
+              Navegação Rápida
             </h3>
             <ul className="space-y-3.5 text-xs font-semibold">
-              <li><Link href="/hakkimizda" className="hover:text-cyan-400 transition-colors">Hakkımızda</Link></li>
-              <li><Link href="/projeler" className="hover:text-cyan-400 transition-colors">Öne Çıkan Projeler</Link></li>
-              <li><Link href="/is-ortakligi" className="hover:text-cyan-400 transition-colors">Acente & Emlakçı Portalı</Link></li>
-              <li><Link href="/sss" className="hover:text-cyan-400 transition-colors">Sık Sorulan Sorular</Link></li>
+              <li><Link href="/hakkimizda" className="hover:text-cyan-400 transition-colors">Sobre Nós</Link></li>
+              <li><Link href="/projeler" className="hover:text-cyan-400 transition-colors">Projetos em Destaque</Link></li>
+              <li><Link href="/is-ortakligi" className="hover:text-cyan-400 transition-colors">Portal de Agências e Corretores</Link></li>
+              <li><Link href="/sss" className="hover:text-cyan-400 transition-colors">Perguntas Frequentes</Link></li>
               <li><Link href="/fabrika" className="hover:text-cyan-400 transition-colors font-bold text-cyan-400 flex items-center gap-1"><Sparkles className="w-3.5 h-3.5" /> CEO Workspace</Link></li>
             </ul>
           </div>
@@ -45,7 +45,7 @@ export default function Footer() {
           <div>
             <h3 className="font-serif text-white text-base font-black mb-6 flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-cyan-400"></span>
-              Hizmetlerimiz
+              Nossos Serviços
             </h3>
             <ul className="space-y-3.5 text-xs font-semibold">
               {siteContent.services.slice(0, 5).map((service) => (
@@ -62,7 +62,7 @@ export default function Footer() {
           <div>
             <h3 className="font-serif text-white text-base font-black mb-6 flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-cyan-400"></span>
-              İletişim & Merkez
+              Contato e Sede
             </h3>
             <ul className="space-y-3.5 text-xs font-semibold">
               <li className="flex items-start gap-3">
@@ -88,12 +88,12 @@ export default function Footer() {
         {/* Bottom Copyright */}
         <div className="border-t border-slate-900 pt-8 flex flex-col md:flex-row justify-between items-center gap-4">
           <p className="text-xs text-slate-500 text-center md:text-left font-semibold">
-            &copy; {new Date().getFullYear()} Business CEO AI. Tüm hakları saklıdır.
+            &copy; {new Date().getFullYear()} Business CEO AI. Todos os direitos reservados.
           </p>
           <div className="flex gap-6 text-xs text-slate-500 font-semibold">
-            <Link href="/gizlilik-politikasi" className="hover:text-white transition-colors">Gizlilik Politikası</Link>
-            <Link href="/kvkk-aydinlatma-metni" className="hover:text-white transition-colors">KVKK</Link>
-            <Link href="/cerez-politikasi" className="hover:text-white transition-colors">Çerez Politikası</Link>
+            <Link href="/gizlilik-politikasi" className="hover:text-white transition-colors">Política de Privacidade</Link>
+            <Link href="/kvkk-aydinlatma-metni" className="hover:text-white transition-colors">Privacidade (KVKK/LGPD)</Link>
+            <Link href="/cerez-politikasi" className="hover:text-white transition-colors">Política de Cookies</Link>
           </div>
         </div>
       </div>

@@ -26,8 +26,8 @@ export default function ConfirmDialog({
   trigger,
   title,
   description,
-  confirmLabel = 'Onayla',
-  cancelLabel = 'Vazgeç',
+  confirmLabel = 'Confirmar',
+  cancelLabel = 'Cancelar',
   destructive = false,
   onConfirm,
 }: ConfirmDialogProps) {

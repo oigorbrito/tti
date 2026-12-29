@@ -14,9 +14,9 @@ type Job = {
 };
 
 const JOB_KIND_LABELS: Record<Job["kind"], string> = {
-  STUDIO: "Stüdyo",
-  STUDIO_VIDEO: "AI Video",
-  HUNT: "Avcı",
+  STUDIO: "Estúdio",
+  STUDIO_VIDEO: "Vídeo IA",
+  HUNT: "Captação",
 };
 
 export default function FabrikaJobIndicator({ bright = false }: { bright?: boolean }) {
@@ -52,26 +52,26 @@ export default function FabrikaJobIndicator({ bright = false }: { bright?: boole
             : 'border-emerald-500/20 bg-emerald-500/10 text-emerald-300'
         }`}
         aria-expanded={open}
-        aria-label={`${jobs.length} arka plan işlemi sürüyor`}
+        aria-label={`${jobs.length} processos em segundo plano em andamento`}
       >
         <LoaderCircle className="h-4 w-4 animate-spin" />
-        <span className="hidden sm:inline">{jobs.length} işlem</span>
+        <span className="hidden sm:inline">{jobs.length} tarefas</span>
       </button>
       {open ? (
         <div className="absolute right-0 top-11 z-50 w-80 rounded-xl border border-slate-700 bg-slate-950 p-3 shadow-2xl">
           <div className="mb-3 flex items-center justify-between">
             <div>
               <p className="text-sm font-semibold text-white">
-                Arka plan işleri
+                Tarefas em segundo plano
               </p>
               <p className="text-xs text-slate-500">
-                Sayfadan ayrı çalışmaya devam eder
+                Continuam executando mesmo ao sair desta página
               </p>
             </div>
             <button
               type="button"
               onClick={() => setOpen(false)}
-              aria-label="İş merkezini kapat"
+              aria-label="Fechar central de tarefas"
               className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800"
             >
               <X className="h-4 w-4" />

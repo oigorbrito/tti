@@ -7,14 +7,14 @@ import { cn } from "@/lib/utils";
 import BusinessCeoMark from "@/components/fabrika/BusinessCeoMark";
 
 const NAV_LINKS = [
-  { name: "Ana Sayfa", href: "/" },
-  { name: "Hakkımızda", href: "/hakkimizda" },
-  { name: "Projeler", href: "/projeler" },
-  { name: "Hizmetler", href: "/hizmetler" },
-  { name: "Neden Alanya", href: "/neden-alanya" },
-  { name: "İş Ortaklığı", href: "/is-ortakligi" },
-  { name: "SSS", href: "/sss" },
-  { name: "İletişim", href: "/iletisim" },
+  { name: "Início", href: "/" },
+  { name: "Sobre Nós", href: "/hakkimizda" },
+  { name: "Projetos", href: "/projeler" },
+  { name: "Serviços", href: "/hizmetler" },
+  { name: "Por que Alanya", href: "/neden-alanya" },
+  { name: "Parcerias", href: "/is-ortakligi" },
+  { name: "Perguntas Frequentes", href: "/sss" },
+  { name: "Contato", href: "/iletisim" },
 ];
 
 export default function Header() {
@@ -69,7 +69,7 @@ export default function Header() {
             href="/iletisim"
             className="flex items-center gap-1.5 bg-slate-900/90 hover:bg-slate-800 text-slate-200 border border-white/10 hover:border-cyan-500/40 px-4 py-2.5 rounded-2xl text-xs font-bold transition-all shadow-sm active:scale-95"
           >
-            <Phone className="w-3.5 h-3.5 text-cyan-400" /> Bize Ulaşın
+            <Phone className="w-3.5 h-3.5 text-cyan-400" /> Fale Conosco
           </Link>
         </nav>
 
@@ -77,7 +77,7 @@ export default function Header() {
         <button
           className="lg:hidden text-white p-2.5 rounded-2xl bg-slate-900 border border-white/10"
           onClick={() => setIsOpen(!isOpen)}
-          aria-label="Menüyü Aç"
+          aria-label="Abrir Menu"
         >
           {isOpen ? <X className="w-6 h-6 text-cyan-400" /> : <Menu className="w-6 h-6 text-white" />}
         </button>
@@ -106,14 +106,14 @@ export default function Header() {
               className="flex items-center justify-center gap-2 bg-gradient-to-r from-cyan-400 via-teal-400 to-emerald-400 text-slate-950 px-6 py-3.5 rounded-2xl text-sm font-black w-full shadow-lg shadow-cyan-500/20 uppercase tracking-wider"
               onClick={() => setIsOpen(false)}
             >
-              <Sparkles className="w-4 h-4" /> AI Yapay Zeka Fabrikası
+              <Sparkles className="w-4 h-4" /> Fábrica de IA
             </Link>
             <Link
               href="/iletisim"
               className="flex items-center justify-center gap-2 bg-slate-900 text-slate-200 border border-slate-700 px-6 py-3.5 rounded-2xl text-sm font-bold w-full"
               onClick={() => setIsOpen(false)}
             >
-              <Phone className="w-4 h-4 text-cyan-400" /> Bize Ulaşın
+              <Phone className="w-4 h-4 text-cyan-400" /> Fale Conosco
             </Link>
           </div>
         </div>

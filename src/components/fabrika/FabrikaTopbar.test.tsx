@@ -69,17 +69,17 @@ describe('FabrikaTopbar role safety and keyboard surface', () => {
   it('offers labelled topbar controls and discreet owner-only settings', () => {
     const html = renderTopbar(baseSession);
 
-    expect(html).toContain('aria-label="Business CEO AI ana ekran"');
+    expect(html).toContain('aria-label="Tela inicial Business CEO AI"');
     expect(html).toContain('/business-ceo/homepage-reference-v3.png');
     expect(html).not.toContain('Real Estate');
     expect(html).not.toContain('Real Estate Operations');
     expect(html).not.toContain('aria-label="Açık temaya geç"');
     expect(html).not.toContain('aria-label="Koyu temaya geç"');
-    expect(html).toContain('aria-label="Modülleri aç"');
-    expect(html).toContain('aria-label="Hesap menüsü"');
+    expect(html).toContain('aria-label="Abrir módulos"');
+    expect(html).toContain('aria-label="Menu da conta"');
     expect(html).not.toContain('aria-label="Şirket ve hesap menüsü"');
     expect(html).toContain('href="/fabrika/ayarlar"');
-    expect(html).toContain('Ayarlar');
+    expect(html).toContain('Configurações');
     expect(html).not.toContain('Şirket Ayarlarınız');
   });
 
@@ -106,7 +106,7 @@ describe('FabrikaTopbar role safety and keyboard surface', () => {
     });
 
     expect(html).not.toContain('href="/fabrika/ayarlar"');
-    expect(html).toContain('aria-label="Hesap menüsü"');
+    expect(html).toContain('aria-label="Menu da conta"');
     expect(html).not.toContain('aria-label="Şirket ve hesap menüsü"');
   });
 });
